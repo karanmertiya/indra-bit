@@ -1,0 +1,51 @@
+{
+  "experiment": "synthetic single linear decode",
+  "seed": 42,
+  "shape": [
+    512,
+    1024
+  ],
+  "group_size": 128,
+  "device": "cpu",
+  "torch_version": "2.12.1+cpu",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "device_name": "AMD64 Family 25 Model 80 Stepping 0, AuthenticAMD",
+  "threads": 1,
+  "fused_requested": false,
+  "fp16_baseline_bytes": 1048576,
+  "fp16_baseline_ms": 0.25143500006379327,
+  "results": [
+    {
+      "requested_fp16_fraction": 0,
+      "actual_fp16_fraction": 0.0,
+      "stored_bytes": 282624,
+      "bits_per_weight_including_indices": 4.3125,
+      "relative_output_l2": 0.0963933989405632,
+      "latency_ms": 4.078685000058613
+    },
+    {
+      "requested_fp16_fraction": 0.01,
+      "actual_fp16_fraction": 0.009765625,
+      "stored_bytes": 290144,
+      "bits_per_weight_including_indices": 4.42724609375,
+      "relative_output_l2": 0.09620501101016998,
+      "latency_ms": 4.3856799999048235
+    },
+    {
+      "requested_fp16_fraction": 0.05,
+      "actual_fp16_fraction": 0.05078125,
+      "stored_bytes": 321728,
+      "bits_per_weight_including_indices": 4.9091796875,
+      "relative_output_l2": 0.09538634121417999,
+      "latency_ms": 4.024494999976014
+    },
+    {
+      "requested_fp16_fraction": 0.1,
+      "actual_fp16_fraction": 0.099609375,
+      "stored_bytes": 359328,
+      "bits_per_weight_including_indices": 5.48291015625,
+      "relative_output_l2": 0.09214187413454056,
+      "latency_ms": 3.8219199999730336
+    }
+  ]
+}
