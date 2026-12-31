@@ -8,6 +8,7 @@ import sys
 
 def checkpoint_evaluation(path, method, base, tokens, args):
     import torch
+    import gc
     from transformers import AutoConfig, AutoModelForCausalLM, AutoTokenizer
     from evaluate_lm import evaluate
     config = AutoConfig.from_pretrained(path, local_files_only=True)
@@ -19,15 +20,42 @@ def checkpoint_evaluation(path, method, base, tokens, args):
     base_tokenizer = AutoTokenizer.from_pretrained(base, local_files_only=True)
     if tokenizer.get_vocab() != base_tokenizer.get_vocab():
         raise ValueError(f"{method} tokenizer vocabulary differs from the base")
-    model = AutoModelForCausalLM.from_pretrained(path, local_files_only=True,
-        torch_dtype=torch.float16, device_map={"": 0}).eval()
+    attempts = ["triton", "torch"] if method == "gptq" else [None]
+    probes = []
+    model = None
+    for backend in attempts:
+        load_config = AutoConfig.from_pretrained(path, local_files_only=True)
+        if backend:
+            quant = dict(load_config.quantization_config)
+            quant.pop("use_exllama", None)
+            quant.update(backend=backend, disable_exllama=True)
+            load_config.quantization_config = quant
+        try:
+            model = AutoModelForCausalLM.from_pretrained(path, config=load_config,
+                local_files_only=True, torch_dtype=torch.float16, device_map={"": 0}).eval()
+            with torch.inference_mode():
+                ids = tokens[:args.context].unsqueeze(0).to("cuda")
+                loss = model(input_ids=ids, labels=ids, use_cache=False).loss.float().item()
+            probes.append({"backend": backend or "autoawq", "loss": loss})
+            print(f"[{method} validation] {backend or 'autoawq'} loss={loss:.4f}", flush=True)
+            if not __import__('math').isfinite(loss) or loss > 5.0:
+                raise ValueError(f"Implausible validation loss {loss:.4f}")
+            break
+        except Exception as exc:
+            print(f"[{method} validation] {backend or 'autoawq'} failed: {exc}", flush=True)
+            model = None
+            gc.collect()
+            torch.cuda.empty_cache()
+            if backend == attempts[-1]:
+                raise
     config = getattr(model.config, "quantization_config", {})
     if hasattr(config, "to_dict"):
         config = config.to_dict()
     actual = str(config.get("quant_method", "")).lower()
     if method not in actual:
         raise ValueError(f"Expected {method} checkpoint, found {actual!r}")
-    return {"checkpoint": str(path), "quantization_config": config,
+    return {"checkpoint": str(path), "backend": backend or "autoawq",
+            "validation_probes": probes, "quantization_config": config,
             "metrics": evaluate(model, tokens, args, torch.device("cuda"), method)}
 
 

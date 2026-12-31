@@ -28,7 +28,7 @@ switch ($Action) {
     'output' {
         $results = Join-Path $repoRoot '.kaggle-results'
         New-Item -ItemType Directory -Path $results -Force | Out-Null
-        & $cli kernels output $kernel -p $results
+        & $cli kernels output $kernel -p $results --file-pattern 'comparison\.(json|md)$'
     }
 }
 exit $LASTEXITCODE

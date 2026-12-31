@@ -51,7 +51,7 @@ paths = {}
 for index, (name, (repo, revision)) in enumerate(checkpoints.items()):
     print(f'[Checkpoints] {index * 100 // len(checkpoints)}% | downloading {name}', flush=True)
     paths[name] = Path(snapshot_download(repo_id=repo, revision=revision,
-        local_dir=f'/kaggle/working/checkpoints/{name}',
+        local_dir=f'/tmp/indra-checkpoints/{name}',
         allow_patterns=['*.json', '*.safetensors', 'tokenizer.model']))
 print('[Checkpoints] 100%', flush=True)
 """)

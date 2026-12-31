@@ -132,6 +132,9 @@ fused CUDA equivalence test and measured single-layer latency. The 5% tier
 measured 0.1384 ms versus 0.1380 ms for FP16 in that run. Full-model results
 remain unverified.
 
+See the [Kaggle TinyLlama comparison](reports/kaggle-t4-comparison.md) for the
+matched FP16, Indra-Bit, AWQ and GPTQ experiment and its limitations.
+
 The included synthetic test is a correctness and timing experiment. Historical
 Llama-3, GPTQ and AWQ figures have not been independently reproduced in this
 repository. Compare methods on the same model, corpus, hardware, batch size and
