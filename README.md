@@ -34,6 +34,48 @@ and a shared-memory footprint of at most 48 KiB. Other inputs use the dense path
 
 ## Evaluate a language model
 
+### Comparison suite
+
+The new comparison notebook is `notebooks/indra-bit-comparison-kaggle.ipynb`.
+Attach the FP16 TinyLlama 1.1B Chat model and WikiText-2 raw dataset, then
+select a GPU with CUDA toolkit and Ninja. Run all cells. The notebook tests
+both CUDA paths, evaluates the legacy and single-launch kernels, and compares
+weight-error and activation-error row selection. It uses the validation split
+for calibration and the test split for evaluation.
+
+Optionally attach AWQ and GPTQ checkpoints derived from the **same** base
+weights, including tokenizer files. Their compatible Transformers backends
+and dependencies must already be installed. The suite checks vocabulary and
+quantization method, and marks absent checkpoints as not run. Checkpoint
+provenance and calibration settings still need independent verification.
+Examples of checkpoint sources include [AWQ](https://huggingface.co/TheBloke/TinyLlama-1.1B-Chat-v1.0-AWQ)
+and [GPTQ](https://huggingface.co/TheBloke/TinyLlama-1.1B-Chat-v1.0-GPTQ).
+Runtime compatibility varies by checkpoint and GPU. AutoAWQ is deprecated,
+so use a supported, compatible environment for the selected checkpoints.
+
+```sh
+python benchmark_suite.py --model /path/to/fp16-model \
+  --test-text /path/to/wiki.test.raw --calibration-text /path/to/wiki.valid.raw \
+  --awq-checkpoint /path/to/awq --gptq-checkpoint /path/to/gptq \
+  --output-dir comparison-results --profile
+```
+
+The checkpoint arguments are optional. Results include perplexity, decode
+throughput, tensor storage and peak PyTorch CUDA allocated bytes. The latter
+excludes allocations outside PyTorch's allocator. Profiling writes separate
+operator tables and Chrome traces for FP16 and activation-aware Indra-Bit.
+The summary is written to `comparison-results/comparison.md` alongside JSON.
+Profiling is excluded from timed runs. The single-launch kernel is experimental
+and needs GPU correctness and performance validation. Batched prefill still
+uses dense reconstruction.
+
+Activation-aware scoring ranks rows by squared output error over sampled
+validation activations. The default collects eight evenly spaced inputs per
+layer in each of four windows. Results depend on the calibration sample.
+To regenerate the notebook after source changes, run
+`python notebooks/build_comparison.py`.
+The existing T4 synthetic report predates the single-launch mixed kernel.
+
 For Kaggle, import `notebooks/indra-bit-lm-kaggle.ipynb`, attach a TinyLlama
 1.1B Chat model and the WikiText-2 raw dataset, and select a GPU accelerator.
 The notebook prints per-phase completion percentages and estimated time

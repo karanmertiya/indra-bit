@@ -1,7 +1,7 @@
 import pytest
 import torch
 from torch.nn import functional as F
-from indra_bit_engine import TieredLinear, pack_int4, unpack_int4
+from indra_bit_engine import TieredLinear, pack_int4, unpack_int4, row_scores
 
 
 def test_nibbles_and_metadata():
@@ -46,6 +46,34 @@ def test_constant_groups_and_invalid_input():
         pack_int4(torch.full((1, 128), float("nan")))
 
 
+def test_activation_scores_match_output_error():
+    torch.manual_seed(12)
+    w, x = torch.randn(9, 128), torch.randn(7, 128)
+    p, s, z = pack_int4(w)
+    reconstructed = unpack_int4(p, s, z)
+    expected = (F.linear(x, w) - F.linear(x, reconstructed)).square().mean(0)
+    torch.testing.assert_close(row_scores(w, reconstructed, x, chunk_rows=3), expected)
+    layer = TieredLinear(w, 1/3, calibration=x)
+    assert torch.equal(layer.fp16_idx, expected.argsort(descending=True, stable=True)[:3])
+    with pytest.raises(ValueError):
+        row_scores(w, reconstructed, torch.zeros(2, 127))
+
+
+def test_calibration_hooks_are_removed():
+    from evaluate_lm import collect_calibration
+    class Model(torch.nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.proj = torch.nn.Linear(128, 128)
+        def forward(self, input_ids, use_cache=False):
+            return self.proj(input_ids.float().unsqueeze(-1).expand(-1, -1, 128))
+    model = Model()
+    result = collect_calibration(model, torch.arange(16), torch.device("cpu"),
+                                 context=4, windows=4, samples=2)
+    assert result["proj"].shape == (8, 128)
+    assert not model.proj._forward_pre_hooks
+
+
 def test_model_evaluation_pipeline():
     from types import SimpleNamespace
     from evaluate_lm import evaluate, quantize_model
@@ -86,3 +114,22 @@ def test_cuda_fused_matches_reference():
     actual = layer(x)
     layer.fused = False
     torch.testing.assert_close(actual, layer(x), rtol=.01, atol=.03)
+
+
+@pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA device required")
+def test_cuda_mixed_and_legacy_match():
+    import os
+    if os.environ.get("INDRA_TEST_FUSED") != "1":
+        pytest.skip("Set INDRA_TEST_FUSED=1 to compile CUDA extensions")
+    torch.manual_seed(29)
+    w = torch.randn(37, 512, device="cuda", dtype=torch.float16)
+    x = torch.randn(1, 512, device="cuda", dtype=torch.float16)
+    for fraction in (0, .05, .5):
+        layer = TieredLinear(w, fraction, fused=True)
+        mixed = layer(x)
+        layer.mixed_fused = False
+        legacy = layer(x)
+        layer.fused = False
+        reference = layer(x)
+        torch.testing.assert_close(mixed, legacy, rtol=.01, atol=.03)
+        torch.testing.assert_close(mixed, reference, rtol=.01, atol=.03)

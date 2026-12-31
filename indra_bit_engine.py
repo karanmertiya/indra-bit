@@ -38,18 +38,35 @@ def unpack_int4(packed, scales, offsets, group_size=128, dtype=torch.float32):
         packed.shape[0], -1).to(dtype)
 
 
+def row_scores(weight, reconstructed, calibration=None, chunk_rows=256):
+    """Rank rows by weight MAE or output error on calibration inputs."""
+    if calibration is None:
+        return (weight.float() - reconstructed).abs().mean(1)
+    if calibration.ndim != 2 or calibration.shape[1] != weight.shape[1] or not calibration.shape[0]:
+        raise ValueError("Calibration must have shape [tokens, input features]")
+    if not torch.isfinite(calibration).all():
+        raise ValueError("Calibration must be finite")
+    x = calibration.to(device=weight.device, dtype=torch.float32)
+    scores = []
+    for start in range(0, weight.shape[0], chunk_rows):
+        delta = weight[start:start+chunk_rows].float() - reconstructed[start:start+chunk_rows]
+        scores.append((delta @ x.T).square().mean(1))
+    return torch.cat(scores)
+
+
 class TieredLinear(nn.Module):
-    def __init__(self, weight, fp16_fraction=0.05, group_size=128, bias=None, fused=False):
+    def __init__(self, weight, fp16_fraction=0.05, group_size=128, bias=None, fused=False,
+                 calibration=None, mixed_fused=True):
         super().__init__()
         if not 0 <= fp16_fraction <= 1:
             raise ValueError("fp16_fraction must be between 0 and 1")
         if weight.ndim != 2 or min(weight.shape) == 0:
             raise ValueError("Expected a nonempty matrix")
         self.out_features, self.in_features = weight.shape
-        self.group_size, self.fused = group_size, fused
+        self.group_size, self.fused, self.mixed_fused = group_size, fused, mixed_fused
         packed, scales, offsets = pack_int4(weight.detach(), group_size)
         reconstructed = unpack_int4(packed, scales, offsets, group_size)
-        error = (weight.detach().float() - reconstructed).abs().mean(1)
+        error = row_scores(weight.detach(), reconstructed, calibration)
         order = torch.argsort(error, descending=True, stable=True)
         n = int(round(self.out_features * fp16_fraction))
         high, low = order[:n], order[n:]
@@ -70,13 +87,20 @@ class TieredLinear(nn.Module):
                      and flat.shape[0] == 1 and self.packed.shape[0] > 0
                      and self.in_features * 2 <= 48 * 1024)
         if use_fused:
-            from cuda_kernel import load_kernel
-            low = load_kernel().gemv_int4(self.packed, self.scales, self.offsets,
-                flat[0].contiguous(), self.in_features, self.packed.shape[0], self.group_size)
-            out = torch.empty((1, self.out_features), device=x.device, dtype=x.dtype)
-            out[:, self.int4_idx] = low
-            if self.fp16_idx.numel():
-                out[:, self.fp16_idx] = F.linear(flat, self.weight_fp16.to(x.dtype))
+            if self.mixed_fused:
+                from cuda_mixed import load_mixed_kernel
+                out = load_mixed_kernel().gemv_mixed(
+                    self.packed, self.scales, self.offsets, self.weight_fp16,
+                    self.int4_idx, self.fp16_idx, flat[0].contiguous(),
+                    self.in_features, self.group_size).reshape(1, -1)
+            else:
+                from cuda_kernel import load_kernel
+                low = load_kernel().gemv_int4(self.packed, self.scales, self.offsets,
+                    flat[0].contiguous(), self.in_features, self.packed.shape[0], self.group_size)
+                out = torch.empty((1, self.out_features), device=x.device, dtype=x.dtype)
+                out[:, self.int4_idx] = low
+                if self.fp16_idx.numel():
+                    out[:, self.fp16_idx] = F.linear(flat, self.weight_fp16.to(x.dtype))
         else:
             weight = torch.empty((self.out_features, self.in_features), device=x.device, dtype=x.dtype)
             if self.int4_idx.numel():
