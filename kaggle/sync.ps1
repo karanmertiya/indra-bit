@@ -1,5 +1,5 @@
 param(
-    [ValidateSet('push', 'status', 'logs', 'output')]
+    [ValidateSet('push', 'run', 'status', 'logs', 'output')]
     [string]$Action = 'status'
 )
 
@@ -12,12 +12,16 @@ if (!(Test-Path $cli)) {
 $kernel = 'karanmertiya/indra-bit-comparison'
 
 switch ($Action) {
-    'push' {
+    { $_ -in 'push', 'run' } {
         $stage = Join-Path $repoRoot '.kaggle-upload'
         New-Item -ItemType Directory -Path $stage -Force | Out-Null
         Copy-Item (Join-Path $PSScriptRoot 'kernel-metadata.json') $stage -Force
         Copy-Item (Join-Path $repoRoot 'notebooks\indra-bit-comparison-kaggle.ipynb') $stage -Force
-        & $cli kernels push -p $stage --no-run
+        if ($Action -eq 'run') {
+            & $cli kernels push -p $stage --accelerator NvidiaTeslaT4
+        } else {
+            & $cli kernels push -p $stage --no-run
+        }
     }
     'status' { & $cli kernels status $kernel }
     'logs' { & $cli kernels logs $kernel }

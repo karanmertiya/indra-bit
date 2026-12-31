@@ -15,12 +15,45 @@ def add(kind, source):
 
 
 add("markdown", """# Indra-Bit comparison
-Attach a local FP16 TinyLlama model and WikiText-2 raw data as Kaggle inputs.
-Select a GPU with a CUDA toolkit and Ninja. Optionally attach matching AWQ and
-GPTQ checkpoints with their tokenizer files and compatible runtime packages.
+This notebook downloads pinned TinyLlama Chat v1.0 FP16, AWQ and GPTQ
+checkpoints from Hugging Face. Attach WikiText-2 raw data as a Kaggle input.
+Enable internet and a GPU with a CUDA toolkit and Ninja.
 The validation split is used for calibration and the test split for evaluation.
 The suite measures FP16, legacy and single-launch Indra-Bit, and activation-aware
 Indra-Bit. Missing external checkpoints are marked as not run.
+""")
+add("code", """import os, sys, subprocess, importlib.metadata
+from pathlib import Path
+
+os.environ['MAX_JOBS'] = '2'
+os.environ['PYTHONUNBUFFERED'] = '1'
+torch_version = importlib.metadata.version('torch')
+constraint = Path('/tmp/indra-constraints.txt')
+constraint.write_text(f'torch=={torch_version}\\n', encoding='utf-8')
+def pip_install(*args):
+    subprocess.run([sys.executable, '-m', 'pip', 'install', '--no-build-isolation',
+                    '-c', str(constraint), *args], check=True)
+
+print('[Runtime setup] 0% | installing comparison runtimes', flush=True)
+pip_install('transformers==4.51.3', 'accelerate==1.6.0', 'optimum==1.24.0',
+            'gptqmodel==2.2.0', 'sentencepiece', 'zstandard')
+pip_install('--no-deps', 'autoawq==0.2.9')
+print('[Runtime setup] 100%', flush=True)
+""")
+add("code", """from huggingface_hub import snapshot_download
+
+checkpoints = {
+    'fp16': ('TinyLlama/TinyLlama-1.1B-Chat-v1.0', 'fe8a4ea1ffedaf415f4da2f062534de366a451e6'),
+    'awq': ('TheBloke/TinyLlama-1.1B-Chat-v1.0-AWQ', '2e78382c2b2faaea451c75e11f8df72ddd2d1e39'),
+    'gptq': ('TheBloke/TinyLlama-1.1B-Chat-v1.0-GPTQ', '9d4580af0f21bccafd762dcc50d0c7bac6273584'),
+}
+paths = {}
+for index, (name, (repo, revision)) in enumerate(checkpoints.items()):
+    print(f'[Checkpoints] {index * 100 // len(checkpoints)}% | downloading {name}', flush=True)
+    paths[name] = Path(snapshot_download(repo_id=repo, revision=revision,
+        local_dir=f'/kaggle/working/checkpoints/{name}',
+        allow_patterns=['*.json', '*.safetensors', 'tokenizer.model']))
+print('[Checkpoints] 100%', flush=True)
 """)
 for name in ("indra_bit_engine.py", "cuda_kernel.py", "cuda_mixed.py",
              "evaluate_lm.py", "benchmark_suite.py", "test_indra_bit.py"):
@@ -47,29 +80,15 @@ their calibration settings before interpreting results. Profiling runs outside
 the timed measurements. Phase estimates appear in the output.
 """)
 add("code", """root = Path('/kaggle/input')
-configs = []
-for path in root.rglob('config.json'):
-    config = json.loads(path.read_text(encoding='utf-8'))
-    if config.get('model_type') == 'llama' and (path.parent / 'tokenizer_config.json').exists():
-        configs.append((path.parent, config.get('quantization_config') or {}))
-base = [path for path, quant in configs if not quant]
-assert len(base) == 1, f'Expected one unquantized Llama model, found {base}'
 test = list(root.rglob('wiki.test.raw'))
 valid = list(root.rglob('wiki.valid.raw'))
 test = [p for p in test if 'wikitext-2-raw' in str(p).lower()]
 valid = [p for p in valid if 'wikitext-2-raw' in str(p).lower()]
 assert len(test) == len(valid) == 1, 'Attach WikiText-2 raw test and validation splits'
-command = [sys.executable, '-u', 'benchmark_suite.py', '--model', str(base[0]),
+command = [sys.executable, '-u', 'benchmark_suite.py', '--model', str(paths['fp16']),
            '--test-text', str(test[0]), '--calibration-text', str(valid[0]),
-           '--output-dir', 'comparison-results', '--profile']
-for method in ('awq', 'gptq'):
-    matches = [path for path, config in configs
-               if method in str(config.get('quant_method', '')).lower()]
-    assert len(matches) <= 1, f'Multiple {method} checkpoints: {matches}'
-    if matches:
-        command += [f'--{method}-checkpoint', str(matches[0])]
-    else:
-        print(f'{method.upper()} checkpoint absent; comparison will be marked not run', flush=True)
+           '--output-dir', 'comparison-results', '--profile',
+           '--awq-checkpoint', str(paths['awq']), '--gptq-checkpoint', str(paths['gptq'])]
 print('[Suite] 0% | starting', flush=True)
 with subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                       text=True, bufsize=1, env=env) as process:

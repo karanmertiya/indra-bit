@@ -6,10 +6,10 @@
   "kernel_type": "notebook",
   "is_private": true,
   "enable_gpu": true,
-  "enable_internet": false,
+  "enable_internet": true,
   "machine_shape": "NvidiaTeslaT4",
   "dataset_sources": ["rohitgr/wikitext"],
-  "model_sources": ["francklefur/tinyllamatinyllama-1.1b-chat-v1.0/transformers/default/1"],
+  "model_sources": [],
   "competition_sources": [],
   "kernel_sources": []
 }

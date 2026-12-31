@@ -79,18 +79,22 @@ The existing T4 synthetic report predates the single-launch mixed kernel.
 ### Kaggle synchronization
 
 The private comparison notebook is connected to the `karanmertiya` Kaggle
-account. From PowerShell in the repository, use
+account. It downloads pinned TinyLlama FP16, AWQ and GPTQ checkpoints and uses
+the attached WikiText-2 raw data. Internet and a CUDA GPU are required. From
+PowerShell in the repository, use
 
 ```powershell
 .\kaggle\sync.ps1 push    # Save a version without running it
+.\kaggle\sync.ps1 run     # Save and start a T4 GPU run
 .\kaggle\sync.ps1 status  # Check the latest version's status
 .\kaggle\sync.ps1 logs    # Read execution logs
 .\kaggle\sync.ps1 output  # Download results into .kaggle-results
 ```
 
 The script uses the authenticated Kaggle CLI. Log in with `kaggle auth login`
-if needed. Run the notebook from Kaggle when ready. AWQ and GPTQ need matching
-checkpoints attached separately and are marked not run when absent.
+if needed. The notebook installs the AWQ and GPTQ runtimes and downloads
+revision-pinned public checkpoints. Runtime installation requires a compatible
+CUDA toolkit and may take several minutes.
 
 For Kaggle, import `notebooks/indra-bit-lm-kaggle.ipynb`, attach a TinyLlama
 1.1B Chat model and the WikiText-2 raw dataset, and select a GPU accelerator.
