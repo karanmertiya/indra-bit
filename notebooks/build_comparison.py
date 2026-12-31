@@ -19,8 +19,8 @@ This notebook downloads pinned TinyLlama Chat v1.0 FP16, AWQ and GPTQ
 checkpoints from Hugging Face. Attach WikiText-2 raw data as a Kaggle input.
 Enable internet and a GPU with a CUDA toolkit and Ninja.
 The validation split is used for calibration and the test split for evaluation.
-The suite measures FP16, symmetric INT4, folded channel-scale variants,
-AWQ and GPTQ on the same held-out test windows.
+The suite measures FP16, symmetric INT4, folded channel-scale and scale-refit
+variants, AWQ and GPTQ on the same held-out test windows.
 AWQ and GPTQ are required for this notebook.
 """)
 add("code", """import os, sys, subprocess, importlib.metadata

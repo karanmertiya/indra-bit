@@ -168,9 +168,13 @@ Grouped-query attention shares value scales across repeated heads. Folding adds
 no inference operators or stored scale vectors. This path currently requires
 unfused Llama projections and compatible group widths.
 
-The comparison notebook tests full and half strength with groups of 256, and
-full strength with groups of 128. All variants use the same validation windows
-for calibration and held-out test windows for evaluation.
+The `calibrated-refit` quantizer additionally fits the existing FP16 group scales
+to output-space residuals with damped least squares. It keeps the packed codes
+fixed and retains original scales for rows that fail the calibration check.
+The notebook compares unscaled and half-strength scaling with half- and
+full-strength scale-refit variants. All use the same validation windows for
+calibration and held-out test windows for evaluation. Folding is checked against
+the original FP16 model's logits before quantization.
 
 The underlying ideas are described in [AWQ](https://arxiv.org/abs/2306.00978),
 [GPTQ](https://arxiv.org/abs/2210.17323) and

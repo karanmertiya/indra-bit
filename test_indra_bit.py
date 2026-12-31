@@ -98,6 +98,20 @@ def test_scale_search_includes_identity():
     assert new_error <= old_error + 1e-4
 
 
+def test_refit_scales_reduces_stored_calibration_error():
+    from indra_bit_engine import pack_symmetric_int4, refit_symmetric_scales
+    torch.manual_seed(31)
+    w, x = torch.randn(23, 512), torch.randn(64, 512)
+    x[:, 256:] += .5 * x[:, :256]
+    p, s, z = pack_symmetric_int4(w, 128)
+    fitted = refit_symmetric_scales(w, p, s, x, 128, chunk_rows=7)
+    before = row_scores(w, unpack_int4(p, s, z), x)
+    after = row_scores(w, unpack_int4(p, fitted, z), x)
+    assert torch.all(after <= before + 1e-5)
+    assert torch.any(after < before - 1e-5)
+    assert torch.isfinite(refit_symmetric_scales(w, p, s, torch.zeros_like(x), 128)).all()
+
+
 def test_llama_scale_folding_preserves_outputs_and_calibration():
     from types import SimpleNamespace
     from evaluate_lm import collect_calibration

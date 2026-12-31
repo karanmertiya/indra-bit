@@ -179,7 +179,7 @@ def main():
     p.add_argument("--fused", action="store_true")
     p.add_argument("--legacy-fused", action="store_true", help="Use the two-stage CUDA path")
     p.add_argument("--selection", choices=["weight", "activation"], default="weight")
-    p.add_argument("--quantizer", choices=["minmax", "calibrated-feedback", "calibrated-symmetric"], default="minmax")
+    p.add_argument("--quantizer", choices=["minmax", "calibrated-feedback", "calibrated-symmetric", "calibrated-refit"], default="minmax")
     p.add_argument("--scale-strength", type=float, default=None,
                    help="Fold searched Llama channel scales with strength in [0, 1]")
     p.add_argument("--calibration-text-file", type=Path)
@@ -204,8 +204,8 @@ def main():
     if args.quantizer != "minmax" and args.selection != "activation":
         p.error("Calibrated quantizers require activation calibration")
     if args.scale_strength is not None and (not 0 <= args.scale_strength <= 1 or
-                                            args.quantizer != "calibrated-symmetric"):
-        p.error("Scale strength requires calibrated-symmetric and must be in [0, 1]")
+                                            args.quantizer not in ("calibrated-symmetric", "calibrated-refit")):
+        p.error("Scale strength requires a symmetric quantizer and must be in [0, 1]")
     from transformers import AutoModelForCausalLM, AutoTokenizer
     device = torch.device(args.device)
     print("[Load tokenizer and corpus] 0% | ETA pending", flush=True)
@@ -236,6 +236,7 @@ def main():
         profile_decode(model, tokens, args, device, args.profile_dir, "fp16")
     calibrations = None
     scale_records = None
+    fold_relative_error = None
     if args.selection == "activation":
         cal_tokens = tokenizer(args.calibration_text_file.read_text(encoding="utf-8"),
                                add_special_tokens=False, return_tensors="pt").input_ids[0]
@@ -244,7 +245,17 @@ def main():
                                            args.calibration_samples)
         if args.scale_strength is not None:
             from indra_scale import fold_llama_scales
+            with torch.inference_mode():
+                probe = cal_tokens[:args.context].unsqueeze(0).to(device)
+                original = model(input_ids=probe, use_cache=False).logits.float()
             scale_records = fold_llama_scales(model, calibrations, args.group_size, args.scale_strength)
+            with torch.inference_mode():
+                folded = model(input_ids=probe, use_cache=False).logits.float()
+                fold_relative_error = ((folded - original).norm() / original.norm().clamp_min(1e-12)).item()
+            print(f"[Fold check] relative logit L2 {fold_relative_error:.6f}", flush=True)
+            if not math.isfinite(fold_relative_error) or fold_relative_error > .02:
+                raise RuntimeError("Folded model failed the FP16 logit equivalence check")
+            del original, folded, probe
     model.cpu()
     if device.type == "cuda":
         torch.cuda.empty_cache()
@@ -259,6 +270,7 @@ def main():
               "chunks": args.chunks, "decode_steps": args.decode_steps, "fused": args.fused,
               "selection": args.selection, "quantizer": args.quantizer,
               "scale_strength": args.scale_strength, "scale_records": scale_records,
+              "fold_relative_logit_error": fold_relative_error,
               "legacy_fused": args.legacy_fused,
               "calibration_windows": args.calibration_windows if calibrations else None,
               "calibration_samples_per_window": args.calibration_samples if calibrations else None,

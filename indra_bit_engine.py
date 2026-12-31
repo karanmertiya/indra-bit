@@ -149,6 +149,49 @@ def pack_calibrated_feedback(weight, calibration, group_size=128, damping=0.01, 
                  for new, old in zip(candidate, baseline))
 
 
+@torch.no_grad()
+def refit_symmetric_scales(weight, packed, scales, calibration, group_size, damping=0.1,
+                           chunk_rows=128):
+    """Refit existing group scales by damped output-space least squares.
+
+    Quantized codes stay fixed. Rows whose stored FP16 scales do not improve
+    calibration output error retain their original scales.
+    """
+    if calibration is None or calibration.ndim != 2 or calibration.shape[0] == 0:
+        raise ValueError("Nonempty calibration inputs are required")
+    if calibration.shape[1] != weight.shape[1] or not 0 < damping <= 1:
+        raise ValueError("Invalid calibration width or damping")
+    x = calibration.to(device=weight.device, dtype=torch.float32)
+    if not torch.isfinite(x).all():
+        raise ValueError("Calibration must be finite")
+    rows, cols = weight.shape
+    groups = cols // group_size
+    xg = x.reshape(-1, groups, group_size)
+    shifts = torch.arange(0, 32, 4, dtype=torch.int32, device=weight.device)
+    eye = torch.eye(groups, device=weight.device)
+    result = scales.clone()
+    for start in range(0, rows, chunk_rows):
+        sl = slice(start, min(start + chunk_rows, rows))
+        codes = (((packed[sl].unsqueeze(-1) >> shifts) & 15).float() - 8).reshape(-1, groups, group_size)
+        old = scales[sl].float()
+        # Each column is one group's contribution at its original scale.
+        contributions = torch.einsum('rgk,ngk->rng', codes * old.unsqueeze(-1), xg)
+        target = weight[sl].float() @ x.T
+        residual = target - contributions.sum(-1)
+        a = contributions.transpose(1, 2)
+        gram = a @ contributions
+        ridge = damping * gram.diagonal(dim1=-2, dim2=-1).mean(-1).clamp_min(1e-12)
+        delta = torch.linalg.solve(gram + ridge[:, None, None] * eye,
+                                   (a @ residual.unsqueeze(-1))).squeeze(-1)
+        fitted = (old * (1 + delta.clamp(-0.5, 0.5))).half()
+        ratio = fitted.float() / old
+        new_error = (target - (contributions * ratio[:, None, :]).sum(-1)).square().sum(-1)
+        old_error = residual.square().sum(-1)
+        use = torch.isfinite(fitted).all(-1) & (new_error < old_error)
+        result[sl] = torch.where(use[:, None], fitted, scales[sl])
+    return result
+
+
 class TieredLinear(nn.Module):
     def __init__(self, weight, fp16_fraction=0.05, group_size=128, bias=None, fused=False,
                  calibration=None, mixed_fused=True, quantizer="minmax"):
@@ -159,9 +202,11 @@ class TieredLinear(nn.Module):
             raise ValueError("Expected a nonempty matrix")
         self.out_features, self.in_features = weight.shape
         self.group_size, self.fused, self.mixed_fused = group_size, fused, mixed_fused
-        if quantizer in ("calibrated-feedback", "calibrated-symmetric"):
+        if quantizer in ("calibrated-feedback", "calibrated-symmetric", "calibrated-refit"):
             packed, scales, offsets = pack_calibrated_feedback(weight.detach(), calibration, group_size,
-                symmetric=quantizer == "calibrated-symmetric")
+                symmetric=quantizer != "calibrated-feedback")
+            if quantizer == "calibrated-refit":
+                scales = refit_symmetric_scales(weight.detach(), packed, scales, calibration, group_size)
         elif quantizer == "minmax":
             packed, scales, offsets = pack_int4(weight.detach(), group_size)
         else:

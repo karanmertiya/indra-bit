@@ -120,9 +120,10 @@ def main():
                   "--calibration-text-file", str(args.calibration_text),
                   "--calibration-windows", "8", "--fraction", "0"]
         variants = [("indra-symmetric-g256", [*common, "--group-size", "256"]),
-                    ("indra-scaled-g256", [*common, "--group-size", "256", "--scale-strength", "1"]),
                     ("indra-scaled-half-g256", [*common, "--group-size", "256", "--scale-strength", ".5"]),
-                    ("indra-scaled-g128", [*common, "--group-size", "128", "--scale-strength", "1"])]
+                    *[(f"indra-refit-{label}-g256", [*common, "--quantizer", "calibrated-refit",
+                        "--group-size", "256", "--scale-strength", strength])
+                      for label, strength in (("half", ".5"), ("full", "1"))]]
     for name, options in variants:
         out = args.output_dir / f"{name}.json"
         command = [sys.executable, "-u", str(script), "--model", str(args.model),
