@@ -19,8 +19,8 @@ This notebook downloads pinned TinyLlama Chat v1.0 FP16, AWQ and GPTQ
 checkpoints from Hugging Face. Attach WikiText-2 raw data as a Kaggle input.
 Enable internet and a GPU with a CUDA toolkit and Ninja.
 The validation split is used for calibration and the test split for evaluation.
-The suite measures FP16, symmetric INT4, folded channel-scale and scale-refit
-variants, AWQ and GPTQ on the same held-out test windows.
+The suite measures FP16, folded channel-scale INT4 with several small FP16
+row fractions, AWQ and GPTQ on the same held-out test windows.
 AWQ and GPTQ are required for this notebook.
 """)
 add("code", """import os, sys, subprocess, importlib.metadata
@@ -88,7 +88,7 @@ valid = [p for p in valid if 'wikitext-2-raw' in str(p).lower()]
 assert len(test) == len(valid) == 1, 'Attach WikiText-2 raw test and validation splits'
 command = [sys.executable, '-u', 'benchmark_suite.py', '--model', str(paths['fp16']),
            '--test-text', str(test[0]), '--calibration-text', str(valid[0]),
-           '--output-dir', 'comparison-results', '--scale-experiment',
+           '--output-dir', 'comparison-results', '--precision-experiment',
            '--awq-checkpoint', str(paths['awq']), '--gptq-checkpoint', str(paths['gptq'])]
 print('[Suite] 0% | starting', flush=True)
 with subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,

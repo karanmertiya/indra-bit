@@ -98,6 +98,7 @@ def main():
     p.add_argument("--fraction", type=float, default=.05)
     p.add_argument("--profile", action="store_true")
     p.add_argument("--scale-experiment", action="store_true")
+    p.add_argument("--precision-experiment", action="store_true")
     args = p.parse_args()
     if min(args.context-1, args.chunks, args.decode_steps, args.repeats) < 1:
         p.error("All counts must be positive and context must exceed one")
@@ -124,6 +125,12 @@ def main():
                     *[(f"indra-refit-{label}-g256", [*common, "--quantizer", "calibrated-refit",
                         "--group-size", "256", "--scale-strength", strength])
                       for label, strength in (("half", ".5"), ("full", "1"))]]
+    if args.precision_experiment:
+        common = ["--selection", "activation", "--quantizer", "calibrated-symmetric",
+                  "--calibration-text-file", str(args.calibration_text),
+                  "--calibration-windows", "8", "--group-size", "256", "--scale-strength", ".5"]
+        variants = [(f"indra-scaled-{label}-g256", [*common, "--fraction", str(fraction)])
+                    for label, fraction in (("all-int4", 0), ("fp16-025pct", .0025), ("fp16-05pct", .005))]
     for name, options in variants:
         out = args.output_dir / f"{name}.json"
         command = [sys.executable, "-u", str(script), "--model", str(args.model),
