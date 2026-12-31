@@ -176,6 +176,12 @@ full-strength scale-refit variants. All use the same validation windows for
 calibration and held-out test windows for evaluation. Folding is checked against
 the original FP16 model's logits before quantization.
 
+The [precision-budget experiment](reports/kaggle-precision-v8.md) compares
+all-INT4 with 0.25% and 0.5% FP16 rows. The 0.25% variant had the lowest
+Indra-Bit perplexity in that run. All-INT4 had lower tensor storage and higher
+measured decode throughput. Both still trailed AWQ and GPTQ on perplexity and
+peak CUDA allocation.
+
 The underlying ideas are described in [AWQ](https://arxiv.org/abs/2306.00978),
 [GPTQ](https://arxiv.org/abs/2210.17323) and
 [BitNet b1.58](https://arxiv.org/abs/2402.17764).

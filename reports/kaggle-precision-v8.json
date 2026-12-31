@@ -1,0 +1,1827 @@
+{
+  "base_model": "/tmp/indra-checkpoints/fp16",
+  "test_text": "/kaggle/input/datasets/rohitgr/wikitext/wikitext-2-raw/wiki.test.raw",
+  "calibration_text": "/kaggle/input/datasets/rohitgr/wikitext/wikitext-2-raw/wiki.valid.raw",
+  "note": "External checkpoint provenance must be verified by the operator.",
+  "results": {
+    "indra-scaled-all-int4-g256": {
+      "model": "/tmp/indra-checkpoints/fp16",
+      "device": "cuda",
+      "torch": "2.11.0+cu130",
+      "fraction": 0.0,
+      "group_size": 256,
+      "context": 128,
+      "chunks": 16,
+      "decode_steps": 16,
+      "fused": true,
+      "selection": "activation",
+      "quantizer": "calibrated-symmetric",
+      "scale_strength": 0.5,
+      "scale_records": [
+        {
+          "layer": 0,
+          "projection": "qkv",
+          "alpha": 0.2,
+          "proxy_error": 42.1729850769043
+        },
+        {
+          "layer": 0,
+          "projection": "gate-up",
+          "alpha": 0.1,
+          "proxy_error": 32.03071975708008
+        },
+        {
+          "layer": 0,
+          "projection": "value-output",
+          "alpha": 0.3,
+          "proxy_error": 0.019374560564756393
+        },
+        {
+          "layer": 0,
+          "projection": "down",
+          "alpha": 0.3,
+          "proxy_error": 0.04425216466188431
+        },
+        {
+          "layer": 1,
+          "projection": "qkv",
+          "alpha": 0.2,
+          "proxy_error": 147.56825256347656
+        },
+        {
+          "layer": 1,
+          "projection": "gate-up",
+          "alpha": 0.1,
+          "proxy_error": 65.48872375488281
+        },
+        {
+          "layer": 1,
+          "projection": "value-output",
+          "alpha": 0.2,
+          "proxy_error": 0.12285230308771133
+        },
+        {
+          "layer": 1,
+          "projection": "down",
+          "alpha": 0.3,
+          "proxy_error": 0.11290132999420166
+        },
+        {
+          "layer": 2,
+          "projection": "qkv",
+          "alpha": 0.2,
+          "proxy_error": 180.62255859375
+        },
+        {
+          "layer": 2,
+          "projection": "gate-up",
+          "alpha": 0.2,
+          "proxy_error": 113.86067199707031
+        },
+        {
+          "layer": 2,
+          "projection": "value-output",
+          "alpha": 0.1,
+          "proxy_error": 0.29298606514930725
+        },
+        {
+          "layer": 2,
+          "projection": "down",
+          "alpha": 1.0,
+          "proxy_error": 13.896848678588867
+        },
+        {
+          "layer": 3,
+          "projection": "qkv",
+          "alpha": 0.1,
+          "proxy_error": 311.1156311035156
+        },
+        {
+          "layer": 3,
+          "projection": "gate-up",
+          "alpha": 0.3,
+          "proxy_error": 137.5356903076172
+        },
+        {
+          "layer": 3,
+          "projection": "value-output",
+          "alpha": 0.2,
+          "proxy_error": 0.13896436989307404
+        },
+        {
+          "layer": 3,
+          "projection": "down",
+          "alpha": 0.3,
+          "proxy_error": 0.28624123334884644
+        },
+        {
+          "layer": 4,
+          "projection": "qkv",
+          "alpha": 0.2,
+          "proxy_error": 572.8050537109375
+        },
+        {
+          "layer": 4,
+          "projection": "gate-up",
+          "alpha": 0.3,
+          "proxy_error": 179.78897094726562
+        },
+        {
+          "layer": 4,
+          "projection": "value-output",
+          "alpha": 0.1,
+          "proxy_error": 0.1701485514640808
+        },
+        {
+          "layer": 4,
+          "projection": "down",
+          "alpha": 0.4,
+          "proxy_error": 0.4461075961589813
+        },
+        {
+          "layer": 5,
+          "projection": "qkv",
+          "alpha": 0.2,
+          "proxy_error": 436.705322265625
+        },
+        {
+          "layer": 5,
+          "projection": "gate-up",
+          "alpha": 0.3,
+          "proxy_error": 229.23672485351562
+        },
+        {
+          "layer": 5,
+          "projection": "value-output",
+          "alpha": 0.1,
+          "proxy_error": 0.25527381896972656
+        },
+        {
+          "layer": 5,
+          "projection": "down",
+          "alpha": 0.2,
+          "proxy_error": 0.6822939515113831
+        },
+        {
+          "layer": 6,
+          "projection": "qkv",
+          "alpha": 0.2,
+          "proxy_error": 486.7477111816406
+        },
+        {
+          "layer": 6,
+          "projection": "gate-up",
+          "alpha": 0.2,
+          "proxy_error": 273.3279113769531
+        },
+        {
+          "layer": 6,
+          "projection": "value-output",
+          "alpha": 0.2,
+          "proxy_error": 0.4858245849609375
+        },
+        {
+          "layer": 6,
+          "projection": "down",
+          "alpha": 0.2,
+          "proxy_error": 0.9916694164276123
+        },
+        {
+          "layer": 7,
+          "projection": "qkv",
+          "alpha": 0.2,
+          "proxy_error": 547.5250854492188
+        },
+        {
+          "layer": 7,
+          "projection": "gate-up",
+          "alpha": 0.2,
+          "proxy_error": 363.19805908203125
+        },
+        {
+          "layer": 7,
+          "projection": "value-output",
+          "alpha": 0.1,
+          "proxy_error": 0.9841939806938171
+        },
+        {
+          "layer": 7,
+          "projection": "down",
+          "alpha": 0.3,
+          "proxy_error": 1.9945471286773682
+        },
+        {
+          "layer": 8,
+          "projection": "qkv",
+          "alpha": 0.2,
+          "proxy_error": 833.8571166992188
+        },
+        {
+          "layer": 8,
+          "projection": "gate-up",
+          "alpha": 0.2,
+          "proxy_error": 410.11700439453125
+        },
+        {
+          "layer": 8,
+          "projection": "value-output",
+          "alpha": 0.2,
+          "proxy_error": 0.8302682638168335
+        },
+        {
+          "layer": 8,
+          "projection": "down",
+          "alpha": 0.2,
+          "proxy_error": 2.1085710525512695
+        },
+        {
+          "layer": 9,
+          "projection": "qkv",
+          "alpha": 0.2,
+          "proxy_error": 543.64599609375
+        },
+        {
+          "layer": 9,
+          "projection": "gate-up",
+          "alpha": 0.2,
+          "proxy_error": 467.1645812988281
+        },
+        {
+          "layer": 9,
+          "projection": "value-output",
+          "alpha": 0.1,
+          "proxy_error": 1.7866648435592651
+        },
+        {
+          "layer": 9,
+          "projection": "down",
+          "alpha": 0.2,
+          "proxy_error": 2.910219192504883
+        },
+        {
+          "layer": 10,
+          "projection": "qkv",
+          "alpha": 0.2,
+          "proxy_error": 603.4484252929688
+        },
+        {
+          "layer": 10,
+          "projection": "gate-up",
+          "alpha": 0.2,
+          "proxy_error": 496.658935546875
+        },
+        {
+          "layer": 10,
+          "projection": "value-output",
+          "alpha": 0.2,
+          "proxy_error": 1.8267765045166016
+        },
+        {
+          "layer": 10,
+          "projection": "down",
+          "alpha": 0.2,
+          "proxy_error": 3.199328899383545
+        },
+        {
+          "layer": 11,
+          "projection": "qkv",
+          "alpha": 0.2,
+          "proxy_error": 793.3367309570312
+        },
+        {
+          "layer": 11,
+          "projection": "gate-up",
+          "alpha": 0.2,
+          "proxy_error": 556.6819458007812
+        },
+        {
+          "layer": 11,
+          "projection": "value-output",
+          "alpha": 0.2,
+          "proxy_error": 2.7965972423553467
+        },
+        {
+          "layer": 11,
+          "projection": "down",
+          "alpha": 0.2,
+          "proxy_error": 4.007791519165039
+        },
+        {
+          "layer": 12,
+          "projection": "qkv",
+          "alpha": 0.2,
+          "proxy_error": 649.8572387695312
+        },
+        {
+          "layer": 12,
+          "projection": "gate-up",
+          "alpha": 0.2,
+          "proxy_error": 664.900634765625
+        },
+        {
+          "layer": 12,
+          "projection": "value-output",
+          "alpha": 0.2,
+          "proxy_error": 4.159809112548828
+        },
+        {
+          "layer": 12,
+          "projection": "down",
+          "alpha": 0.2,
+          "proxy_error": 5.7249321937561035
+        },
+        {
+          "layer": 13,
+          "projection": "qkv",
+          "alpha": 0.2,
+          "proxy_error": 701.0467529296875
+        },
+        {
+          "layer": 13,
+          "projection": "gate-up",
+          "alpha": 0.2,
+          "proxy_error": 745.8328857421875
+        },
+        {
+          "layer": 13,
+          "projection": "value-output",
+          "alpha": 0.2,
+          "proxy_error": 5.387679100036621
+        },
+        {
+          "layer": 13,
+          "projection": "down",
+          "alpha": 0.2,
+          "proxy_error": 7.392892837524414
+        },
+        {
+          "layer": 14,
+          "projection": "qkv",
+          "alpha": 0.1,
+          "proxy_error": 712.9503784179688
+        },
+        {
+          "layer": 14,
+          "projection": "gate-up",
+          "alpha": 0.2,
+          "proxy_error": 836.1143188476562
+        },
+        {
+          "layer": 14,
+          "projection": "value-output",
+          "alpha": 0.2,
+          "proxy_error": 7.477094650268555
+        },
+        {
+          "layer": 14,
+          "projection": "down",
+          "alpha": 0.2,
+          "proxy_error": 9.361603736877441
+        },
+        {
+          "layer": 15,
+          "projection": "qkv",
+          "alpha": 0.1,
+          "proxy_error": 968.9090576171875
+        },
+        {
+          "layer": 15,
+          "projection": "gate-up",
+          "alpha": 0.2,
+          "proxy_error": 918.6814575195312
+        },
+        {
+          "layer": 15,
+          "projection": "value-output",
+          "alpha": 0.2,
+          "proxy_error": 6.403903007507324
+        },
+        {
+          "layer": 15,
+          "projection": "down",
+          "alpha": 0.3,
+          "proxy_error": 13.254703521728516
+        },
+        {
+          "layer": 16,
+          "projection": "qkv",
+          "alpha": 0.2,
+          "proxy_error": 913.8889770507812
+        },
+        {
+          "layer": 16,
+          "projection": "gate-up",
+          "alpha": 0.2,
+          "proxy_error": 1156.243896484375
+        },
+        {
+          "layer": 16,
+          "projection": "value-output",
+          "alpha": 0.2,
+          "proxy_error": 9.442243576049805
+        },
+        {
+          "layer": 16,
+          "projection": "down",
+          "alpha": 0.3,
+          "proxy_error": 22.356868743896484
+        },
+        {
+          "layer": 17,
+          "projection": "qkv",
+          "alpha": 0.2,
+          "proxy_error": 915.6355590820312
+        },
+        {
+          "layer": 17,
+          "projection": "gate-up",
+          "alpha": 0.2,
+          "proxy_error": 1324.0423583984375
+        },
+        {
+          "layer": 17,
+          "projection": "value-output",
+          "alpha": 0.2,
+          "proxy_error": 7.1504387855529785
+        },
+        {
+          "layer": 17,
+          "projection": "down",
+          "alpha": 0.3,
+          "proxy_error": 25.263240814208984
+        },
+        {
+          "layer": 18,
+          "projection": "qkv",
+          "alpha": 0.1,
+          "proxy_error": 1060.305419921875
+        },
+        {
+          "layer": 18,
+          "projection": "gate-up",
+          "alpha": 0.2,
+          "proxy_error": 1595.954833984375
+        },
+        {
+          "layer": 18,
+          "projection": "value-output",
+          "alpha": 0.1,
+          "proxy_error": 13.45258903503418
+        },
+        {
+          "layer": 18,
+          "projection": "down",
+          "alpha": 0.3,
+          "proxy_error": 40.245399475097656
+        },
+        {
+          "layer": 19,
+          "projection": "qkv",
+          "alpha": 0.1,
+          "proxy_error": 1023.02880859375
+        },
+        {
+          "layer": 19,
+          "projection": "gate-up",
+          "alpha": 0.2,
+          "proxy_error": 1890.210205078125
+        },
+        {
+          "layer": 19,
+          "projection": "value-output",
+          "alpha": 0.2,
+          "proxy_error": 14.103202819824219
+        },
+        {
+          "layer": 19,
+          "projection": "down",
+          "alpha": 0.3,
+          "proxy_error": 70.60496520996094
+        },
+        {
+          "layer": 20,
+          "projection": "qkv",
+          "alpha": 0.0,
+          "proxy_error": 995.7836303710938
+        },
+        {
+          "layer": 20,
+          "projection": "gate-up",
+          "alpha": 0.1,
+          "proxy_error": 2254.043701171875
+        },
+        {
+          "layer": 20,
+          "projection": "value-output",
+          "alpha": 0.2,
+          "proxy_error": 17.094764709472656
+        },
+        {
+          "layer": 20,
+          "projection": "down",
+          "alpha": 0.2,
+          "proxy_error": 115.8917007446289
+        },
+        {
+          "layer": 21,
+          "projection": "qkv",
+          "alpha": 0.0,
+          "proxy_error": 1077.8795166015625
+        },
+        {
+          "layer": 21,
+          "projection": "gate-up",
+          "alpha": 0.1,
+          "proxy_error": 2814.28466796875
+        },
+        {
+          "layer": 21,
+          "projection": "value-output",
+          "alpha": 0.3,
+          "proxy_error": 33.83955383300781
+        },
+        {
+          "layer": 21,
+          "projection": "down",
+          "alpha": 0.4,
+          "proxy_error": 308.41552734375
+        }
+      ],
+      "fold_relative_logit_error": 0.00116115587297827,
+      "legacy_fused": false,
+      "calibration_windows": 8,
+      "calibration_samples_per_window": 8,
+      "replaced_layers": 154,
+      "fp16": {
+        "perplexity": 14.898187311786995,
+        "scored_tokens": 2032,
+        "decode_tokens_per_second": 46.4982371806294,
+        "decode_seconds": [
+          0.3416417509999974,
+          0.3434383679999655,
+          0.34721708000000717
+        ],
+        "tensor_storage_bytes": 2200096896,
+        "peak_cuda_allocated_bytes": 2252988928
+      },
+      "tiered": {
+        "perplexity": 16.521955209141364,
+        "scored_tokens": 2032,
+        "decode_tokens_per_second": 43.306752283346825,
+        "decode_seconds": [
+          0.36859651599996823,
+          0.3696595960000195,
+          0.37011608099999194
+        ],
+        "tensor_storage_bytes": 754339968,
+        "peak_cuda_allocated_bytes": 940073984
+      }
+    },
+    "indra-scaled-fp16-025pct-g256": {
+      "model": "/tmp/indra-checkpoints/fp16",
+      "device": "cuda",
+      "torch": "2.11.0+cu130",
+      "fraction": 0.0025,
+      "group_size": 256,
+      "context": 128,
+      "chunks": 16,
+      "decode_steps": 16,
+      "fused": true,
+      "selection": "activation",
+      "quantizer": "calibrated-symmetric",
+      "scale_strength": 0.5,
+      "scale_records": [
+        {
+          "layer": 0,
+          "projection": "qkv",
+          "alpha": 0.2,
+          "proxy_error": 42.1729850769043
+        },
+        {
+          "layer": 0,
+          "projection": "gate-up",
+          "alpha": 0.1,
+          "proxy_error": 32.03071975708008
+        },
+        {
+          "layer": 0,
+          "projection": "value-output",
+          "alpha": 0.3,
+          "proxy_error": 0.019374560564756393
+        },
+        {
+          "layer": 0,
+          "projection": "down",
+          "alpha": 0.3,
+          "proxy_error": 0.04425216466188431
+        },
+        {
+          "layer": 1,
+          "projection": "qkv",
+          "alpha": 0.2,
+          "proxy_error": 147.56825256347656
+        },
+        {
+          "layer": 1,
+          "projection": "gate-up",
+          "alpha": 0.1,
+          "proxy_error": 65.48872375488281
+        },
+        {
+          "layer": 1,
+          "projection": "value-output",
+          "alpha": 0.2,
+          "proxy_error": 0.12285230308771133
+        },
+        {
+          "layer": 1,
+          "projection": "down",
+          "alpha": 0.3,
+          "proxy_error": 0.11290132999420166
+        },
+        {
+          "layer": 2,
+          "projection": "qkv",
+          "alpha": 0.2,
+          "proxy_error": 180.62255859375
+        },
+        {
+          "layer": 2,
+          "projection": "gate-up",
+          "alpha": 0.2,
+          "proxy_error": 113.86067199707031
+        },
+        {
+          "layer": 2,
+          "projection": "value-output",
+          "alpha": 0.1,
+          "proxy_error": 0.29298606514930725
+        },
+        {
+          "layer": 2,
+          "projection": "down",
+          "alpha": 1.0,
+          "proxy_error": 13.896848678588867
+        },
+        {
+          "layer": 3,
+          "projection": "qkv",
+          "alpha": 0.1,
+          "proxy_error": 311.1156311035156
+        },
+        {
+          "layer": 3,
+          "projection": "gate-up",
+          "alpha": 0.3,
+          "proxy_error": 137.5356903076172
+        },
+        {
+          "layer": 3,
+          "projection": "value-output",
+          "alpha": 0.2,
+          "proxy_error": 0.13896436989307404
+        },
+        {
+          "layer": 3,
+          "projection": "down",
+          "alpha": 0.3,
+          "proxy_error": 0.28624123334884644
+        },
+        {
+          "layer": 4,
+          "projection": "qkv",
+          "alpha": 0.2,
+          "proxy_error": 572.8050537109375
+        },
+        {
+          "layer": 4,
+          "projection": "gate-up",
+          "alpha": 0.3,
+          "proxy_error": 179.78897094726562
+        },
+        {
+          "layer": 4,
+          "projection": "value-output",
+          "alpha": 0.1,
+          "proxy_error": 0.1701485514640808
+        },
+        {
+          "layer": 4,
+          "projection": "down",
+          "alpha": 0.4,
+          "proxy_error": 0.4461075961589813
+        },
+        {
+          "layer": 5,
+          "projection": "qkv",
+          "alpha": 0.2,
+          "proxy_error": 436.705322265625
+        },
+        {
+          "layer": 5,
+          "projection": "gate-up",
+          "alpha": 0.3,
+          "proxy_error": 229.23672485351562
+        },
+        {
+          "layer": 5,
+          "projection": "value-output",
+          "alpha": 0.1,
+          "proxy_error": 0.25527381896972656
+        },
+        {
+          "layer": 5,
+          "projection": "down",
+          "alpha": 0.2,
+          "proxy_error": 0.6822939515113831
+        },
+        {
+          "layer": 6,
+          "projection": "qkv",
+          "alpha": 0.2,
+          "proxy_error": 486.7477111816406
+        },
+        {
+          "layer": 6,
+          "projection": "gate-up",
+          "alpha": 0.2,
+          "proxy_error": 273.3279113769531
+        },
+        {
+          "layer": 6,
+          "projection": "value-output",
+          "alpha": 0.2,
+          "proxy_error": 0.4858245849609375
+        },
+        {
+          "layer": 6,
+          "projection": "down",
+          "alpha": 0.2,
+          "proxy_error": 0.9916694164276123
+        },
+        {
+          "layer": 7,
+          "projection": "qkv",
+          "alpha": 0.2,
+          "proxy_error": 547.5250854492188
+        },
+        {
+          "layer": 7,
+          "projection": "gate-up",
+          "alpha": 0.2,
+          "proxy_error": 363.19805908203125
+        },
+        {
+          "layer": 7,
+          "projection": "value-output",
+          "alpha": 0.1,
+          "proxy_error": 0.9841939806938171
+        },
+        {
+          "layer": 7,
+          "projection": "down",
+          "alpha": 0.3,
+          "proxy_error": 1.9945471286773682
+        },
+        {
+          "layer": 8,
+          "projection": "qkv",
+          "alpha": 0.2,
+          "proxy_error": 833.8571166992188
+        },
+        {
+          "layer": 8,
+          "projection": "gate-up",
+          "alpha": 0.2,
+          "proxy_error": 410.11700439453125
+        },
+        {
+          "layer": 8,
+          "projection": "value-output",
+          "alpha": 0.2,
+          "proxy_error": 0.8302682638168335
+        },
+        {
+          "layer": 8,
+          "projection": "down",
+          "alpha": 0.2,
+          "proxy_error": 2.1085710525512695
+        },
+        {
+          "layer": 9,
+          "projection": "qkv",
+          "alpha": 0.2,
+          "proxy_error": 543.64599609375
+        },
+        {
+          "layer": 9,
+          "projection": "gate-up",
+          "alpha": 0.2,
+          "proxy_error": 467.1645812988281
+        },
+        {
+          "layer": 9,
+          "projection": "value-output",
+          "alpha": 0.1,
+          "proxy_error": 1.7866648435592651
+        },
+        {
+          "layer": 9,
+          "projection": "down",
+          "alpha": 0.2,
+          "proxy_error": 2.910219192504883
+        },
+        {
+          "layer": 10,
+          "projection": "qkv",
+          "alpha": 0.2,
+          "proxy_error": 603.4484252929688
+        },
+        {
+          "layer": 10,
+          "projection": "gate-up",
+          "alpha": 0.2,
+          "proxy_error": 496.658935546875
+        },
+        {
+          "layer": 10,
+          "projection": "value-output",
+          "alpha": 0.2,
+          "proxy_error": 1.8267765045166016
+        },
+        {
+          "layer": 10,
+          "projection": "down",
+          "alpha": 0.2,
+          "proxy_error": 3.199328899383545
+        },
+        {
+          "layer": 11,
+          "projection": "qkv",
+          "alpha": 0.2,
+          "proxy_error": 793.3367309570312
+        },
+        {
+          "layer": 11,
+          "projection": "gate-up",
+          "alpha": 0.2,
+          "proxy_error": 556.6819458007812
+        },
+        {
+          "layer": 11,
+          "projection": "value-output",
+          "alpha": 0.2,
+          "proxy_error": 2.7965972423553467
+        },
+        {
+          "layer": 11,
+          "projection": "down",
+          "alpha": 0.2,
+          "proxy_error": 4.007791519165039
+        },
+        {
+          "layer": 12,
+          "projection": "qkv",
+          "alpha": 0.2,
+          "proxy_error": 649.8572387695312
+        },
+        {
+          "layer": 12,
+          "projection": "gate-up",
+          "alpha": 0.2,
+          "proxy_error": 664.900634765625
+        },
+        {
+          "layer": 12,
+          "projection": "value-output",
+          "alpha": 0.2,
+          "proxy_error": 4.159809112548828
+        },
+        {
+          "layer": 12,
+          "projection": "down",
+          "alpha": 0.2,
+          "proxy_error": 5.7249321937561035
+        },
+        {
+          "layer": 13,
+          "projection": "qkv",
+          "alpha": 0.2,
+          "proxy_error": 701.0467529296875
+        },
+        {
+          "layer": 13,
+          "projection": "gate-up",
+          "alpha": 0.2,
+          "proxy_error": 745.8328857421875
+        },
+        {
+          "layer": 13,
+          "projection": "value-output",
+          "alpha": 0.2,
+          "proxy_error": 5.387679100036621
+        },
+        {
+          "layer": 13,
+          "projection": "down",
+          "alpha": 0.2,
+          "proxy_error": 7.392892837524414
+        },
+        {
+          "layer": 14,
+          "projection": "qkv",
+          "alpha": 0.1,
+          "proxy_error": 712.9503784179688
+        },
+        {
+          "layer": 14,
+          "projection": "gate-up",
+          "alpha": 0.2,
+          "proxy_error": 836.1143188476562
+        },
+        {
+          "layer": 14,
+          "projection": "value-output",
+          "alpha": 0.2,
+          "proxy_error": 7.477094650268555
+        },
+        {
+          "layer": 14,
+          "projection": "down",
+          "alpha": 0.2,
+          "proxy_error": 9.361603736877441
+        },
+        {
+          "layer": 15,
+          "projection": "qkv",
+          "alpha": 0.1,
+          "proxy_error": 968.9090576171875
+        },
+        {
+          "layer": 15,
+          "projection": "gate-up",
+          "alpha": 0.2,
+          "proxy_error": 918.6814575195312
+        },
+        {
+          "layer": 15,
+          "projection": "value-output",
+          "alpha": 0.2,
+          "proxy_error": 6.403903007507324
+        },
+        {
+          "layer": 15,
+          "projection": "down",
+          "alpha": 0.3,
+          "proxy_error": 13.254703521728516
+        },
+        {
+          "layer": 16,
+          "projection": "qkv",
+          "alpha": 0.2,
+          "proxy_error": 913.8889770507812
+        },
+        {
+          "layer": 16,
+          "projection": "gate-up",
+          "alpha": 0.2,
+          "proxy_error": 1156.243896484375
+        },
+        {
+          "layer": 16,
+          "projection": "value-output",
+          "alpha": 0.2,
+          "proxy_error": 9.442243576049805
+        },
+        {
+          "layer": 16,
+          "projection": "down",
+          "alpha": 0.3,
+          "proxy_error": 22.356868743896484
+        },
+        {
+          "layer": 17,
+          "projection": "qkv",
+          "alpha": 0.2,
+          "proxy_error": 915.6355590820312
+        },
+        {
+          "layer": 17,
+          "projection": "gate-up",
+          "alpha": 0.2,
+          "proxy_error": 1324.0423583984375
+        },
+        {
+          "layer": 17,
+          "projection": "value-output",
+          "alpha": 0.2,
+          "proxy_error": 7.1504387855529785
+        },
+        {
+          "layer": 17,
+          "projection": "down",
+          "alpha": 0.3,
+          "proxy_error": 25.263240814208984
+        },
+        {
+          "layer": 18,
+          "projection": "qkv",
+          "alpha": 0.1,
+          "proxy_error": 1060.305419921875
+        },
+        {
+          "layer": 18,
+          "projection": "gate-up",
+          "alpha": 0.2,
+          "proxy_error": 1595.954833984375
+        },
+        {
+          "layer": 18,
+          "projection": "value-output",
+          "alpha": 0.1,
+          "proxy_error": 13.45258903503418
+        },
+        {
+          "layer": 18,
+          "projection": "down",
+          "alpha": 0.3,
+          "proxy_error": 40.245399475097656
+        },
+        {
+          "layer": 19,
+          "projection": "qkv",
+          "alpha": 0.1,
+          "proxy_error": 1023.02880859375
+        },
+        {
+          "layer": 19,
+          "projection": "gate-up",
+          "alpha": 0.2,
+          "proxy_error": 1890.210205078125
+        },
+        {
+          "layer": 19,
+          "projection": "value-output",
+          "alpha": 0.2,
+          "proxy_error": 14.103202819824219
+        },
+        {
+          "layer": 19,
+          "projection": "down",
+          "alpha": 0.3,
+          "proxy_error": 70.60496520996094
+        },
+        {
+          "layer": 20,
+          "projection": "qkv",
+          "alpha": 0.0,
+          "proxy_error": 995.7836303710938
+        },
+        {
+          "layer": 20,
+          "projection": "gate-up",
+          "alpha": 0.1,
+          "proxy_error": 2254.043701171875
+        },
+        {
+          "layer": 20,
+          "projection": "value-output",
+          "alpha": 0.2,
+          "proxy_error": 17.094764709472656
+        },
+        {
+          "layer": 20,
+          "projection": "down",
+          "alpha": 0.2,
+          "proxy_error": 115.8917007446289
+        },
+        {
+          "layer": 21,
+          "projection": "qkv",
+          "alpha": 0.0,
+          "proxy_error": 1077.8795166015625
+        },
+        {
+          "layer": 21,
+          "projection": "gate-up",
+          "alpha": 0.1,
+          "proxy_error": 2814.28466796875
+        },
+        {
+          "layer": 21,
+          "projection": "value-output",
+          "alpha": 0.3,
+          "proxy_error": 33.83955383300781
+        },
+        {
+          "layer": 21,
+          "projection": "down",
+          "alpha": 0.4,
+          "proxy_error": 308.41552734375
+        }
+      ],
+      "fold_relative_logit_error": 0.00116115587297827,
+      "legacy_fused": false,
+      "calibration_windows": 8,
+      "calibration_samples_per_window": 8,
+      "replaced_layers": 154,
+      "fp16": {
+        "perplexity": 14.898187311786995,
+        "scored_tokens": 2032,
+        "decode_tokens_per_second": 43.15130584850069,
+        "decode_seconds": [
+          0.35282826400009526,
+          0.4034087649999947,
+          0.3561279169999807
+        ],
+        "tensor_storage_bytes": 2200096896,
+        "peak_cuda_allocated_bytes": 2252988928
+      },
+      "tiered": {
+        "perplexity": 16.484786844998094,
+        "scored_tokens": 2032,
+        "decode_tokens_per_second": 41.77263572103612,
+        "decode_seconds": [
+          0.38399773200001164,
+          0.38539954099996976,
+          0.37968032699996
+        ],
+        "tensor_storage_bytes": 761107608,
+        "peak_cuda_allocated_bytes": 940730880
+      }
+    },
+    "indra-scaled-fp16-05pct-g256": {
+      "model": "/tmp/indra-checkpoints/fp16",
+      "device": "cuda",
+      "torch": "2.11.0+cu130",
+      "fraction": 0.005,
+      "group_size": 256,
+      "context": 128,
+      "chunks": 16,
+      "decode_steps": 16,
+      "fused": true,
+      "selection": "activation",
+      "quantizer": "calibrated-symmetric",
+      "scale_strength": 0.5,
+      "scale_records": [
+        {
+          "layer": 0,
+          "projection": "qkv",
+          "alpha": 0.2,
+          "proxy_error": 42.1729850769043
+        },
+        {
+          "layer": 0,
+          "projection": "gate-up",
+          "alpha": 0.1,
+          "proxy_error": 32.03071975708008
+        },
+        {
+          "layer": 0,
+          "projection": "value-output",
+          "alpha": 0.3,
+          "proxy_error": 0.019374560564756393
+        },
+        {
+          "layer": 0,
+          "projection": "down",
+          "alpha": 0.3,
+          "proxy_error": 0.04425216466188431
+        },
+        {
+          "layer": 1,
+          "projection": "qkv",
+          "alpha": 0.2,
+          "proxy_error": 147.56825256347656
+        },
+        {
+          "layer": 1,
+          "projection": "gate-up",
+          "alpha": 0.1,
+          "proxy_error": 65.48872375488281
+        },
+        {
+          "layer": 1,
+          "projection": "value-output",
+          "alpha": 0.2,
+          "proxy_error": 0.12285230308771133
+        },
+        {
+          "layer": 1,
+          "projection": "down",
+          "alpha": 0.3,
+          "proxy_error": 0.11290132999420166
+        },
+        {
+          "layer": 2,
+          "projection": "qkv",
+          "alpha": 0.2,
+          "proxy_error": 180.62255859375
+        },
+        {
+          "layer": 2,
+          "projection": "gate-up",
+          "alpha": 0.2,
+          "proxy_error": 113.86067199707031
+        },
+        {
+          "layer": 2,
+          "projection": "value-output",
+          "alpha": 0.1,
+          "proxy_error": 0.29298606514930725
+        },
+        {
+          "layer": 2,
+          "projection": "down",
+          "alpha": 1.0,
+          "proxy_error": 13.896848678588867
+        },
+        {
+          "layer": 3,
+          "projection": "qkv",
+          "alpha": 0.1,
+          "proxy_error": 311.1156311035156
+        },
+        {
+          "layer": 3,
+          "projection": "gate-up",
+          "alpha": 0.3,
+          "proxy_error": 137.5356903076172
+        },
+        {
+          "layer": 3,
+          "projection": "value-output",
+          "alpha": 0.2,
+          "proxy_error": 0.13896436989307404
+        },
+        {
+          "layer": 3,
+          "projection": "down",
+          "alpha": 0.3,
+          "proxy_error": 0.28624123334884644
+        },
+        {
+          "layer": 4,
+          "projection": "qkv",
+          "alpha": 0.2,
+          "proxy_error": 572.8050537109375
+        },
+        {
+          "layer": 4,
+          "projection": "gate-up",
+          "alpha": 0.3,
+          "proxy_error": 179.78897094726562
+        },
+        {
+          "layer": 4,
+          "projection": "value-output",
+          "alpha": 0.1,
+          "proxy_error": 0.1701485514640808
+        },
+        {
+          "layer": 4,
+          "projection": "down",
+          "alpha": 0.4,
+          "proxy_error": 0.4461075961589813
+        },
+        {
+          "layer": 5,
+          "projection": "qkv",
+          "alpha": 0.2,
+          "proxy_error": 436.705322265625
+        },
+        {
+          "layer": 5,
+          "projection": "gate-up",
+          "alpha": 0.3,
+          "proxy_error": 229.23672485351562
+        },
+        {
+          "layer": 5,
+          "projection": "value-output",
+          "alpha": 0.1,
+          "proxy_error": 0.25527381896972656
+        },
+        {
+          "layer": 5,
+          "projection": "down",
+          "alpha": 0.2,
+          "proxy_error": 0.6822939515113831
+        },
+        {
+          "layer": 6,
+          "projection": "qkv",
+          "alpha": 0.2,
+          "proxy_error": 486.7477111816406
+        },
+        {
+          "layer": 6,
+          "projection": "gate-up",
+          "alpha": 0.2,
+          "proxy_error": 273.3279113769531
+        },
+        {
+          "layer": 6,
+          "projection": "value-output",
+          "alpha": 0.2,
+          "proxy_error": 0.4858245849609375
+        },
+        {
+          "layer": 6,
+          "projection": "down",
+          "alpha": 0.2,
+          "proxy_error": 0.9916694164276123
+        },
+        {
+          "layer": 7,
+          "projection": "qkv",
+          "alpha": 0.2,
+          "proxy_error": 547.5250854492188
+        },
+        {
+          "layer": 7,
+          "projection": "gate-up",
+          "alpha": 0.2,
+          "proxy_error": 363.19805908203125
+        },
+        {
+          "layer": 7,
+          "projection": "value-output",
+          "alpha": 0.1,
+          "proxy_error": 0.9841939806938171
+        },
+        {
+          "layer": 7,
+          "projection": "down",
+          "alpha": 0.3,
+          "proxy_error": 1.9945471286773682
+        },
+        {
+          "layer": 8,
+          "projection": "qkv",
+          "alpha": 0.2,
+          "proxy_error": 833.8571166992188
+        },
+        {
+          "layer": 8,
+          "projection": "gate-up",
+          "alpha": 0.2,
+          "proxy_error": 410.11700439453125
+        },
+        {
+          "layer": 8,
+          "projection": "value-output",
+          "alpha": 0.2,
+          "proxy_error": 0.8302682638168335
+        },
+        {
+          "layer": 8,
+          "projection": "down",
+          "alpha": 0.2,
+          "proxy_error": 2.1085710525512695
+        },
+        {
+          "layer": 9,
+          "projection": "qkv",
+          "alpha": 0.2,
+          "proxy_error": 543.64599609375
+        },
+        {
+          "layer": 9,
+          "projection": "gate-up",
+          "alpha": 0.2,
+          "proxy_error": 467.1645812988281
+        },
+        {
+          "layer": 9,
+          "projection": "value-output",
+          "alpha": 0.1,
+          "proxy_error": 1.7866648435592651
+        },
+        {
+          "layer": 9,
+          "projection": "down",
+          "alpha": 0.2,
+          "proxy_error": 2.910219192504883
+        },
+        {
+          "layer": 10,
+          "projection": "qkv",
+          "alpha": 0.2,
+          "proxy_error": 603.4484252929688
+        },
+        {
+          "layer": 10,
+          "projection": "gate-up",
+          "alpha": 0.2,
+          "proxy_error": 496.658935546875
+        },
+        {
+          "layer": 10,
+          "projection": "value-output",
+          "alpha": 0.2,
+          "proxy_error": 1.8267765045166016
+        },
+        {
+          "layer": 10,
+          "projection": "down",
+          "alpha": 0.2,
+          "proxy_error": 3.199328899383545
+        },
+        {
+          "layer": 11,
+          "projection": "qkv",
+          "alpha": 0.2,
+          "proxy_error": 793.3367309570312
+        },
+        {
+          "layer": 11,
+          "projection": "gate-up",
+          "alpha": 0.2,
+          "proxy_error": 556.6819458007812
+        },
+        {
+          "layer": 11,
+          "projection": "value-output",
+          "alpha": 0.2,
+          "proxy_error": 2.7965972423553467
+        },
+        {
+          "layer": 11,
+          "projection": "down",
+          "alpha": 0.2,
+          "proxy_error": 4.007791519165039
+        },
+        {
+          "layer": 12,
+          "projection": "qkv",
+          "alpha": 0.2,
+          "proxy_error": 649.8572387695312
+        },
+        {
+          "layer": 12,
+          "projection": "gate-up",
+          "alpha": 0.2,
+          "proxy_error": 664.900634765625
+        },
+        {
+          "layer": 12,
+          "projection": "value-output",
+          "alpha": 0.2,
+          "proxy_error": 4.159809112548828
+        },
+        {
+          "layer": 12,
+          "projection": "down",
+          "alpha": 0.2,
+          "proxy_error": 5.7249321937561035
+        },
+        {
+          "layer": 13,
+          "projection": "qkv",
+          "alpha": 0.2,
+          "proxy_error": 701.0467529296875
+        },
+        {
+          "layer": 13,
+          "projection": "gate-up",
+          "alpha": 0.2,
+          "proxy_error": 745.8328857421875
+        },
+        {
+          "layer": 13,
+          "projection": "value-output",
+          "alpha": 0.2,
+          "proxy_error": 5.387679100036621
+        },
+        {
+          "layer": 13,
+          "projection": "down",
+          "alpha": 0.2,
+          "proxy_error": 7.392892837524414
+        },
+        {
+          "layer": 14,
+          "projection": "qkv",
+          "alpha": 0.1,
+          "proxy_error": 712.9503784179688
+        },
+        {
+          "layer": 14,
+          "projection": "gate-up",
+          "alpha": 0.2,
+          "proxy_error": 836.1143188476562
+        },
+        {
+          "layer": 14,
+          "projection": "value-output",
+          "alpha": 0.2,
+          "proxy_error": 7.477094650268555
+        },
+        {
+          "layer": 14,
+          "projection": "down",
+          "alpha": 0.2,
+          "proxy_error": 9.361603736877441
+        },
+        {
+          "layer": 15,
+          "projection": "qkv",
+          "alpha": 0.1,
+          "proxy_error": 968.9090576171875
+        },
+        {
+          "layer": 15,
+          "projection": "gate-up",
+          "alpha": 0.2,
+          "proxy_error": 918.6814575195312
+        },
+        {
+          "layer": 15,
+          "projection": "value-output",
+          "alpha": 0.2,
+          "proxy_error": 6.403903007507324
+        },
+        {
+          "layer": 15,
+          "projection": "down",
+          "alpha": 0.3,
+          "proxy_error": 13.254703521728516
+        },
+        {
+          "layer": 16,
+          "projection": "qkv",
+          "alpha": 0.2,
+          "proxy_error": 913.8889770507812
+        },
+        {
+          "layer": 16,
+          "projection": "gate-up",
+          "alpha": 0.2,
+          "proxy_error": 1156.243896484375
+        },
+        {
+          "layer": 16,
+          "projection": "value-output",
+          "alpha": 0.2,
+          "proxy_error": 9.442243576049805
+        },
+        {
+          "layer": 16,
+          "projection": "down",
+          "alpha": 0.3,
+          "proxy_error": 22.356868743896484
+        },
+        {
+          "layer": 17,
+          "projection": "qkv",
+          "alpha": 0.2,
+          "proxy_error": 915.6355590820312
+        },
+        {
+          "layer": 17,
+          "projection": "gate-up",
+          "alpha": 0.2,
+          "proxy_error": 1324.0423583984375
+        },
+        {
+          "layer": 17,
+          "projection": "value-output",
+          "alpha": 0.2,
+          "proxy_error": 7.1504387855529785
+        },
+        {
+          "layer": 17,
+          "projection": "down",
+          "alpha": 0.3,
+          "proxy_error": 25.263240814208984
+        },
+        {
+          "layer": 18,
+          "projection": "qkv",
+          "alpha": 0.1,
+          "proxy_error": 1060.305419921875
+        },
+        {
+          "layer": 18,
+          "projection": "gate-up",
+          "alpha": 0.2,
+          "proxy_error": 1595.954833984375
+        },
+        {
+          "layer": 18,
+          "projection": "value-output",
+          "alpha": 0.1,
+          "proxy_error": 13.45258903503418
+        },
+        {
+          "layer": 18,
+          "projection": "down",
+          "alpha": 0.3,
+          "proxy_error": 40.245399475097656
+        },
+        {
+          "layer": 19,
+          "projection": "qkv",
+          "alpha": 0.1,
+          "proxy_error": 1023.02880859375
+        },
+        {
+          "layer": 19,
+          "projection": "gate-up",
+          "alpha": 0.2,
+          "proxy_error": 1890.210205078125
+        },
+        {
+          "layer": 19,
+          "projection": "value-output",
+          "alpha": 0.2,
+          "proxy_error": 14.103202819824219
+        },
+        {
+          "layer": 19,
+          "projection": "down",
+          "alpha": 0.3,
+          "proxy_error": 70.60496520996094
+        },
+        {
+          "layer": 20,
+          "projection": "qkv",
+          "alpha": 0.0,
+          "proxy_error": 995.7836303710938
+        },
+        {
+          "layer": 20,
+          "projection": "gate-up",
+          "alpha": 0.1,
+          "proxy_error": 2254.043701171875
+        },
+        {
+          "layer": 20,
+          "projection": "value-output",
+          "alpha": 0.2,
+          "proxy_error": 17.094764709472656
+        },
+        {
+          "layer": 20,
+          "projection": "down",
+          "alpha": 0.2,
+          "proxy_error": 115.8917007446289
+        },
+        {
+          "layer": 21,
+          "projection": "qkv",
+          "alpha": 0.0,
+          "proxy_error": 1077.8795166015625
+        },
+        {
+          "layer": 21,
+          "projection": "gate-up",
+          "alpha": 0.1,
+          "proxy_error": 2814.28466796875
+        },
+        {
+          "layer": 21,
+          "projection": "value-output",
+          "alpha": 0.3,
+          "proxy_error": 33.83955383300781
+        },
+        {
+          "layer": 21,
+          "projection": "down",
+          "alpha": 0.4,
+          "proxy_error": 308.41552734375
+        }
+      ],
+      "fold_relative_logit_error": 0.00116115587297827,
+      "legacy_fused": false,
+      "calibration_windows": 8,
+      "calibration_samples_per_window": 8,
+      "replaced_layers": 154,
+      "fp16": {
+        "perplexity": 14.898187311786995,
+        "scored_tokens": 2032,
+        "decode_tokens_per_second": 46.584425460868346,
+        "decode_seconds": [
+          0.3450105240000312,
+          0.34074561900001754,
+          0.3446311489999516
+        ],
+        "tensor_storage_bytes": 2200096896,
+        "peak_cuda_allocated_bytes": 2252988928
+      },
+      "tiered": {
+        "perplexity": 16.508710604130627,
+        "scored_tokens": 2032,
+        "decode_tokens_per_second": 42.029684494401614,
+        "decode_seconds": [
+          0.38467789599997104,
+          0.3775965529999894,
+          0.3797755230000348
+        ],
+        "tensor_storage_bytes": 764586864,
+        "peak_cuda_allocated_bytes": 944299520
+      }
+    },
+    "awq": {
+      "checkpoint": "/tmp/indra-checkpoints/awq",
+      "backend": "autoawq",
+      "validation_probes": [
+        {
+          "backend": "autoawq",
+          "loss": 2.2380900382995605
+        }
+      ],
+      "quantization_config": {
+        "quant_method": "awq",
+        "bits": 4,
+        "group_size": 128,
+        "zero_point": true,
+        "version": "gemm",
+        "backend": "autoawq",
+        "fuse_max_seq_len": null,
+        "modules_to_not_convert": null,
+        "exllama_config": null,
+        "modules_to_fuse": null,
+        "do_fuse": false
+      },
+      "metrics": {
+        "perplexity": 15.624307500315407,
+        "scored_tokens": 2032,
+        "decode_tokens_per_second": 22.60914570032452,
+        "decode_seconds": [
+          0.6978513950000433,
+          0.703441759000043,
+          0.7217415080000364
+        ],
+        "tensor_storage_bytes": 765694080,
+        "peak_cuda_allocated_bytes": 822257152
+      }
+    },
+    "gptq": {
+      "checkpoint": "/tmp/indra-checkpoints/gptq",
+      "backend": "triton",
+      "validation_probes": [
+        {
+          "backend": "triton",
+          "loss": 2.2802844047546387
+        }
+      ],
+      "quantization_config": {
+        "quant_method": "gptq",
+        "bits": 4,
+        "tokenizer": null,
+        "dataset": null,
+        "group_size": 128,
+        "damp_percent": 0.1,
+        "desc_act": true,
+        "sym": true,
+        "true_sequential": true,
+        "checkpoint_format": "gptq",
+        "meta": null,
+        "backend": "triton",
+        "use_cuda_fp16": false,
+        "model_seqlen": null,
+        "block_name_to_quantize": null,
+        "module_name_preceding_first_block": null,
+        "batch_size": 1,
+        "pad_token_id": null,
+        "use_exllama": true,
+        "max_input_length": null,
+        "exllama_config": {
+          "version": 1
+        },
+        "cache_block_outputs": true,
+        "modules_in_block_to_quantize": [
+          [
+            "self_attn.k_proj",
+            "self_attn.v_proj",
+            "self_attn.q_proj"
+          ],
+          [
+            "self_attn.o_proj"
+          ],
+          [
+            "mlp.up_proj",
+            "mlp.gate_proj"
+          ],
+          [
+            "mlp.down_proj"
+          ]
+        ]
+      },
+      "metrics": {
+        "perplexity": 16.054250335542957,
+        "scored_tokens": 2032,
+        "decode_tokens_per_second": 20.34773355055071,
+        "decode_seconds": [
+          0.786135965000085,
+          0.8163287610000225,
+          0.7565203609999571
+        ],
+        "tensor_storage_bytes": 767271040,
+        "peak_cuda_allocated_bytes": 822077952
+      }
+    }
+  }
+}
