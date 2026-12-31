@@ -43,7 +43,8 @@ def tensor_storage_bytes(model):
     return total
 
 
-def quantize_model(model, fraction, group_size, fused, calibrations=None, mixed_fused=True):
+def quantize_model(model, fraction, group_size, fused, calibrations=None, mixed_fused=True,
+                   quantizer="minmax"):
     count = 0
     eligible = [(name, layer) for name, layer in model.named_modules()
                 if name and isinstance(layer, nn.Linear) and not name.endswith("lm_head")
@@ -53,7 +54,8 @@ def quantize_model(model, fraction, group_size, fused, calibrations=None, mixed_
         calibration = None if calibrations is None else calibrations[name]
         replacement = TieredLinear(layer.weight.detach().cpu(), fraction, group_size,
                                    None if layer.bias is None else layer.bias.detach().cpu(), fused,
-                                   calibration=calibration, mixed_fused=mixed_fused)
+                                   calibration=calibration, mixed_fused=mixed_fused,
+                                   quantizer=quantizer)
         parent_name, _, child = name.rpartition(".")
         parent = model.get_submodule(parent_name) if parent_name else model
         setattr(parent, child, replacement)
@@ -177,6 +179,7 @@ def main():
     p.add_argument("--fused", action="store_true")
     p.add_argument("--legacy-fused", action="store_true", help="Use the two-stage CUDA path")
     p.add_argument("--selection", choices=["weight", "activation"], default="weight")
+    p.add_argument("--quantizer", choices=["minmax", "calibrated-feedback"], default="minmax")
     p.add_argument("--calibration-text-file", type=Path)
     p.add_argument("--calibration-windows", type=int, default=4)
     p.add_argument("--calibration-samples", type=int, default=8)
@@ -196,6 +199,8 @@ def main():
     if args.selection == "activation" and (not args.calibration_text_file or
             args.calibration_text_file.resolve() == args.text_file.resolve()):
         p.error("activation selection requires a separate calibration text file")
+    if args.quantizer == "calibrated-feedback" and args.selection != "activation":
+        p.error("calibrated-feedback requires activation calibration")
     from transformers import AutoModelForCausalLM, AutoTokenizer
     device = torch.device(args.device)
     print("[Load tokenizer and corpus] 0% | ETA pending", flush=True)
@@ -235,7 +240,7 @@ def main():
     if device.type == "cuda":
         torch.cuda.empty_cache()
     layers = quantize_model(model, args.fraction, args.group_size, args.fused, calibrations,
-                            mixed_fused=not args.legacy_fused)
+                            mixed_fused=not args.legacy_fused, quantizer=args.quantizer)
     model.to(device)
     tiered = evaluate(model, tokens, args, device, "Indra-Bit")
     if args.profile_dir:
@@ -243,7 +248,8 @@ def main():
     report = {"model": args.model, "device": str(device), "torch": torch.__version__,
               "fraction": args.fraction, "group_size": args.group_size, "context": args.context,
               "chunks": args.chunks, "decode_steps": args.decode_steps, "fused": args.fused,
-              "selection": args.selection, "legacy_fused": args.legacy_fused,
+              "selection": args.selection, "quantizer": args.quantizer,
+              "legacy_fused": args.legacy_fused,
               "calibration_windows": args.calibration_windows if calibrations else None,
               "calibration_samples_per_window": args.calibration_samples if calibrations else None,
               "replaced_layers": layers, "fp16": baseline, "tiered": tiered}

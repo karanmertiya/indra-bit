@@ -61,8 +61,7 @@ def checkpoint_evaluation(path, method, base, tokens, args):
 
 def write_summary(results, target):
     rows = [("FP16", results["indra-activation-mixed"]["fp16"])]
-    rows += [(name, results[name]["tiered"]) for name in
-             ("indra-weight-legacy", "indra-weight-mixed", "indra-activation-mixed")]
+    rows += [(name, value["tiered"]) for name, value in results.items() if name.startswith("indra-")]
     rows += [(name.upper(), results[name]["metrics"]) for name in ("awq", "gptq")
              if "metrics" in results[name]]
     lines = ["# Matched evaluation", "",
@@ -109,7 +108,11 @@ def main():
         ("indra-weight-legacy", ["--selection", "weight", "--legacy-fused"]),
         ("indra-weight-mixed", ["--selection", "weight"]),
         ("indra-activation-mixed", ["--selection", "activation",
-                                    "--calibration-text-file", str(args.calibration_text)])]:
+                                    "--calibration-text-file", str(args.calibration_text)]),
+        *[(f"indra-feedback-{label}", ["--selection", "activation", "--quantizer",
+            "calibrated-feedback", "--fraction", str(fraction),
+            "--calibration-text-file", str(args.calibration_text)])
+          for label, fraction in (("0pct", 0), ("1pct", .01))]]:
         out = args.output_dir / f"{name}.json"
         command = [sys.executable, "-u", str(script), "--model", str(args.model),
                    "--text-file", str(args.test_text), "--device", "cuda", "--fused",

@@ -135,6 +135,25 @@ remain unverified.
 See the [Kaggle TinyLlama comparison](reports/kaggle-t4-comparison.md) for the
 matched FP16, Indra-Bit, AWQ and GPTQ experiment and its limitations.
 
+### Experimental calibrated feedback
+
+`--quantizer calibrated-feedback --selection activation` fits each INT4 group
+using calibration activation energy, tests min/max and mean-absolute-weight
+scale candidates, and projects the group's output residual into the next group
+with a damped least-squares solve. Each row retains the original min/max
+encoding if it has lower calibration output error. The stored format and decode
+kernel remain unchanged. This is a local approximation to second-order error
+compensation, and the mean-absolute scale candidates are inspired by BitNet's
+scaling. It does not implement GPTQ, AWQ or ternary BitNet training.
+
+The comparison notebook evaluates 0% and 1% FP16-row variants on held-out
+WikiText-2. Calibration error can improve without improving perplexity on unseen
+data. Quantization time and calibration memory also increase.
+
+The underlying ideas are described in [AWQ](https://arxiv.org/abs/2306.00978),
+[GPTQ](https://arxiv.org/abs/2210.17323) and
+[BitNet b1.58](https://arxiv.org/abs/2402.17764).
+
 The included synthetic test is a correctness and timing experiment. Historical
 Llama-3, GPTQ and AWQ figures have not been independently reproduced in this
 repository. Compare methods on the same model, corpus, hardware, batch size and

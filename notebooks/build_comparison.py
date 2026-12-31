@@ -19,8 +19,9 @@ This notebook downloads pinned TinyLlama Chat v1.0 FP16, AWQ and GPTQ
 checkpoints from Hugging Face. Attach WikiText-2 raw data as a Kaggle input.
 Enable internet and a GPU with a CUDA toolkit and Ninja.
 The validation split is used for calibration and the test split for evaluation.
-The suite measures FP16, legacy and single-launch Indra-Bit, and activation-aware
-Indra-Bit. Missing external checkpoints are marked as not run.
+The suite measures FP16, legacy and single-launch Indra-Bit, activation-aware
+Indra-Bit, and experimental calibrated-feedback variants at 0% and 1% FP16 rows.
+AWQ and GPTQ are required for this notebook.
 """)
 add("code", """import os, sys, subprocess, importlib.metadata
 from pathlib import Path

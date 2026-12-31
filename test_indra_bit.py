@@ -1,7 +1,7 @@
 import pytest
 import torch
 from torch.nn import functional as F
-from indra_bit_engine import TieredLinear, pack_int4, unpack_int4, row_scores
+from indra_bit_engine import TieredLinear, pack_int4, unpack_int4, row_scores, pack_calibrated_feedback
 
 
 def test_nibbles_and_metadata():
@@ -57,6 +57,31 @@ def test_activation_scores_match_output_error():
     assert torch.equal(layer.fp16_idx, expected.argsort(descending=True, stable=True)[:3])
     with pytest.raises(ValueError):
         row_scores(w, reconstructed, torch.zeros(2, 127))
+
+
+@pytest.mark.parametrize("cols", [128, 256, 384])
+def test_calibrated_feedback_preserves_format_and_calibration_error(cols):
+    torch.manual_seed(81)
+    w = torch.randn(19, cols)
+    x = torch.randn(12, cols)
+    x[:, 128:] += x[:, :1] * 3
+    old = pack_int4(w)
+    new = pack_calibrated_feedback(w, x)
+    assert all(a.shape == b.shape and a.dtype == b.dtype for a, b in zip(old, new))
+    old_error = row_scores(w, unpack_int4(*old), x)
+    new_error = row_scores(w, unpack_int4(*new), x)
+    assert torch.all(new_error <= old_error + 1e-5)
+    layer = TieredLinear(w, 0, calibration=x, quantizer="calibrated-feedback")
+    torch.testing.assert_close(layer(x), F.linear(x, unpack_int4(*new)))
+
+
+def test_calibrated_feedback_requires_valid_inputs():
+    w = torch.ones(2, 256)
+    for x in (None, torch.zeros(0, 256), torch.zeros(3, 128), torch.full((3, 256), float('nan'))):
+        with pytest.raises(ValueError):
+            pack_calibrated_feedback(w, x)
+    p, s, z = pack_calibrated_feedback(w, torch.zeros(3, 256))
+    torch.testing.assert_close(unpack_int4(p, s, z), w)
 
 
 def test_calibration_hooks_are_removed():

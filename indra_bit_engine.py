@@ -54,9 +54,79 @@ def row_scores(weight, reconstructed, calibration=None, chunk_rows=256):
     return torch.cat(scores)
 
 
+@torch.no_grad()
+def pack_calibrated_feedback(weight, calibration, group_size=128, damping=0.01):
+    """Fit group scales to activation energy and carry residuals into the next group.
+
+    Select the original min/max encoding per row when it has lower calibration
+    output error. The resulting format is identical to pack_int4.
+    """
+    baseline = pack_int4(weight, group_size)
+    if (calibration is None or calibration.ndim != 2 or not calibration.shape[0]
+            or calibration.shape[1] != weight.shape[1] or not torch.isfinite(calibration).all()):
+        raise ValueError("A finite, nonempty calibration matrix matching the input is required")
+    if not 0 < damping <= 1:
+        raise ValueError("damping must be in (0, 1]")
+    w = weight.detach().float()
+    x = calibration.to(device=w.device, dtype=torch.float32)
+    rows, cols = w.shape
+    packed = torch.empty_like(baseline[0])
+    scales, offsets = torch.empty_like(baseline[1]), torch.empty_like(baseline[2])
+    correction = None
+    shifts = torch.arange(0, 32, 4, device=w.device, dtype=torch.int32)
+    eye = torch.eye(x.shape[0], device=w.device)
+    for start in range(0, cols, group_size):
+        group = w[:, start:start+group_size]
+        if correction is not None:
+            group = group + correction
+        xg = x[:, start:start+group_size]
+        importance = xg.square().mean(0).clamp_min(1e-8)
+        lo, hi = group.amin(1, keepdim=True), group.amax(1, keepdim=True)
+        absmean = group.abs().mean(1, keepdim=True)
+        best_error = torch.full((rows, 1), float('inf'), device=w.device)
+        best_q, best_s, best_o = None, None, None
+        # Include min/max and symmetric scales centered on the mean absolute weight.
+        candidates = [(((hi-lo)/15).clamp_min(1e-5), lo)]
+        for multiplier in (1.8, 2.2, 2.6, 3.0):
+            scale = (absmean * multiplier / 7).clamp_min(1e-5)
+            candidates.append((scale, -8 * scale))
+        for scale, offset in candidates:
+            scale, offset = scale.half().float(), offset.half().float()
+            q = ((group-offset)/scale).round().clamp(0, 15)
+            recon = q * scale + offset
+            error = ((group-recon).square() * importance).sum(1, keepdim=True)
+            better = error < best_error
+            if best_q is None:
+                best_q, best_s, best_o = q, scale, offset
+            else:
+                best_q = torch.where(better, q, best_q)
+                best_s = torch.where(better, scale, best_s)
+                best_o = torch.where(better, offset, best_o)
+            best_error = torch.minimum(best_error, error)
+        g = start // group_size
+        words = (best_q.to(torch.int32).reshape(rows, group_size//8, 8) << shifts).sum(-1)
+        packed[:, start//8:(start+group_size)//8] = words.to(torch.int32)
+        scales[:, g], offsets[:, g] = best_s[:, 0].half(), best_o[:, 0].half()
+        correction = None
+        if start + group_size < cols:
+            xn = x[:, start+group_size:start+2*group_size]
+            gram = xn @ xn.T
+            ridge = damping * gram.diagonal().mean().clamp_min(1e-8)
+            projection = torch.linalg.solve(gram + ridge * eye, xn)
+            residual = (group - (best_q * best_s + best_o)) @ xg.T
+            correction = residual @ projection
+    candidate = (packed, scales, offsets)
+    # Compare actual stored encodings using the full calibration inputs.
+    old_error = row_scores(w, unpack_int4(*baseline, group_size), x)
+    new_error = row_scores(w, unpack_int4(*candidate, group_size), x)
+    use_new = new_error < old_error
+    return tuple(torch.where(use_new[:, None], new, old)
+                 for new, old in zip(candidate, baseline))
+
+
 class TieredLinear(nn.Module):
     def __init__(self, weight, fp16_fraction=0.05, group_size=128, bias=None, fused=False,
-                 calibration=None, mixed_fused=True):
+                 calibration=None, mixed_fused=True, quantizer="minmax"):
         super().__init__()
         if not 0 <= fp16_fraction <= 1:
             raise ValueError("fp16_fraction must be between 0 and 1")
@@ -64,12 +134,19 @@ class TieredLinear(nn.Module):
             raise ValueError("Expected a nonempty matrix")
         self.out_features, self.in_features = weight.shape
         self.group_size, self.fused, self.mixed_fused = group_size, fused, mixed_fused
-        packed, scales, offsets = pack_int4(weight.detach(), group_size)
+        if quantizer == "calibrated-feedback":
+            packed, scales, offsets = pack_calibrated_feedback(weight.detach(), calibration, group_size)
+        elif quantizer == "minmax":
+            packed, scales, offsets = pack_int4(weight.detach(), group_size)
+        else:
+            raise ValueError(f"Unknown quantizer: {quantizer}")
         reconstructed = unpack_int4(packed, scales, offsets, group_size)
         error = row_scores(weight.detach(), reconstructed, calibration)
         order = torch.argsort(error, descending=True, stable=True)
         n = int(round(self.out_features * fp16_fraction))
         high, low = order[:n], order[n:]
+        if n == 0:
+            low = torch.arange(self.out_features, device=weight.device)
         self.register_buffer("fp16_idx", high.contiguous())
         self.register_buffer("int4_idx", low.contiguous())
         self.register_buffer("weight_fp16", weight.detach()[high].half().contiguous())
@@ -87,7 +164,13 @@ class TieredLinear(nn.Module):
                      and flat.shape[0] == 1 and self.packed.shape[0] > 0
                      and self.in_features * 2 <= 48 * 1024)
         if use_fused:
-            if self.mixed_fused:
+            if not self.fp16_idx.numel():
+                # With no FP16 rows the packed rows retain their original order.
+                from cuda_kernel import load_kernel
+                out = load_kernel().gemv_int4(self.packed, self.scales, self.offsets,
+                    flat[0].contiguous(), self.in_features, self.out_features,
+                    self.group_size).reshape(1, -1)
+            elif self.mixed_fused:
                 from cuda_mixed import load_mixed_kernel
                 out = load_mixed_kernel().gemv_mixed(
                     self.packed, self.scales, self.offsets, self.weight_fp16,
