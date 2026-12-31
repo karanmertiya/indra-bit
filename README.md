@@ -76,6 +76,22 @@ To regenerate the notebook after source changes, run
 `python notebooks/build_comparison.py`.
 The existing T4 synthetic report predates the single-launch mixed kernel.
 
+### Kaggle synchronization
+
+The private comparison notebook is connected to the `karanmertiya` Kaggle
+account. From PowerShell in the repository, use
+
+```powershell
+.\kaggle\sync.ps1 push    # Save a version without running it
+.\kaggle\sync.ps1 status  # Check the latest version's status
+.\kaggle\sync.ps1 logs    # Read execution logs
+.\kaggle\sync.ps1 output  # Download results into .kaggle-results
+```
+
+The script uses the authenticated Kaggle CLI. Log in with `kaggle auth login`
+if needed. Run the notebook from Kaggle when ready. AWQ and GPTQ need matching
+checkpoints attached separately and are marked not run when absent.
+
 For Kaggle, import `notebooks/indra-bit-lm-kaggle.ipynb`, attach a TinyLlama
 1.1B Chat model and the WikiText-2 raw dataset, and select a GPU accelerator.
 The notebook prints per-phase completion percentages and estimated time

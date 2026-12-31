@@ -1,0 +1,15 @@
+{
+  "id": "karanmertiya/indra-bit-comparison",
+  "title": "Indra-Bit Comparison",
+  "code_file": "indra-bit-comparison-kaggle.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": false,
+  "machine_shape": "NvidiaTeslaT4",
+  "dataset_sources": ["rohitgr/wikitext"],
+  "model_sources": ["francklefur/tinyllamatinyllama-1.1b-chat-v1.0/transformers/default/1"],
+  "competition_sources": [],
+  "kernel_sources": []
+}
