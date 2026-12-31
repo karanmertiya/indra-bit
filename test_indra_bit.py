@@ -88,6 +88,87 @@ def test_calibrated_feedback_requires_valid_inputs():
     torch.testing.assert_close(unpack_int4(p, s, z), w)
 
 
+def test_scale_search_includes_identity():
+    from indra_scale import fake_symmetric, search_scale
+    torch.manual_seed(34)
+    w, x = torch.randn(24, 64), torch.randn(16, 64)
+    scale, _ = search_scale([w], x, 16)
+    old_error = ((w - fake_symmetric(w, 16)) @ x.T).square().sum()
+    new_error = ((w - fake_symmetric(w * scale, 16) / scale) @ x.T).square().sum()
+    assert new_error <= old_error + 1e-4
+
+
+def test_llama_scale_folding_preserves_outputs_and_calibration():
+    from types import SimpleNamespace
+    from evaluate_lm import collect_calibration
+    from indra_scale import fold_llama_scales
+
+    class Attention(torch.nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.q_proj = torch.nn.Linear(32, 32)
+            self.k_proj = torch.nn.Linear(32, 16)
+            self.v_proj = torch.nn.Linear(32, 16)
+            self.o_proj = torch.nn.Linear(32, 32)
+
+        def forward(self, x):
+            b, t, _ = x.shape
+            q = self.q_proj(x).reshape(b, t, 4, 8).transpose(1, 2)
+            k = self.k_proj(x).reshape(b, t, 2, 8).repeat_interleave(2, 2).transpose(1, 2)
+            v = self.v_proj(x).reshape(b, t, 2, 8).repeat_interleave(2, 2).transpose(1, 2)
+            a = (q @ k.transpose(-1, -2)).softmax(-1) @ v
+            return self.o_proj(a.transpose(1, 2).reshape(b, t, 32))
+
+    class MLP(torch.nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.gate_proj = torch.nn.Linear(32, 64)
+            self.up_proj = torch.nn.Linear(32, 64)
+            self.down_proj = torch.nn.Linear(64, 32)
+
+        def forward(self, x):
+            return self.down_proj(F.silu(self.gate_proj(x)) * self.up_proj(x))
+
+    class Block(torch.nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.input_layernorm = torch.nn.LayerNorm(32)
+            self.post_attention_layernorm = torch.nn.LayerNorm(32)
+            self.self_attn, self.mlp = Attention(), MLP()
+
+        def forward(self, x):
+            x = x + self.self_attn(self.input_layernorm(x))
+            return x + self.mlp(self.post_attention_layernorm(x))
+
+    class Model(torch.nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.config = SimpleNamespace(model_type='llama', num_attention_heads=4, num_key_value_heads=2)
+            self.model = torch.nn.Module()
+            self.model.layers = torch.nn.ModuleList([Block(), Block()])
+            self.embed = torch.nn.Embedding(40, 32)
+
+        def forward(self, input_ids, use_cache=False):
+            x = self.embed(input_ids)
+            for layer in self.model.layers:
+                x = layer(x)
+            return x
+
+    torch.manual_seed(17)
+    model = Model().eval()
+    tokens = torch.arange(16)
+    before = model(tokens[None]).detach()
+    cal = collect_calibration(model, tokens, torch.device('cpu'), group_size=8,
+                              context=8, windows=2, samples=4)
+    records = fold_llama_scales(model, cal, group_size=8)
+    assert len(records) == 8
+    torch.testing.assert_close(model(tokens[None]), before, rtol=2e-5, atol=2e-6)
+    actual = collect_calibration(model, tokens, torch.device('cpu'), group_size=8,
+                                 context=8, windows=2, samples=4)
+    for name in cal:
+        torch.testing.assert_close(cal[name], actual[name], rtol=3e-5, atol=3e-6)
+
+
 @pytest.mark.parametrize("fraction", [0, .25, 1])
 def test_symmetric_format_and_forward(fraction):
     from indra_bit_engine import pack_symmetric_int4

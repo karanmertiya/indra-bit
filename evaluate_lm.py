@@ -180,6 +180,8 @@ def main():
     p.add_argument("--legacy-fused", action="store_true", help="Use the two-stage CUDA path")
     p.add_argument("--selection", choices=["weight", "activation"], default="weight")
     p.add_argument("--quantizer", choices=["minmax", "calibrated-feedback", "calibrated-symmetric"], default="minmax")
+    p.add_argument("--scale-strength", type=float, default=None,
+                   help="Fold searched Llama channel scales with strength in [0, 1]")
     p.add_argument("--calibration-text-file", type=Path)
     p.add_argument("--calibration-windows", type=int, default=4)
     p.add_argument("--calibration-samples", type=int, default=8)
@@ -201,6 +203,9 @@ def main():
         p.error("activation selection requires a separate calibration text file")
     if args.quantizer != "minmax" and args.selection != "activation":
         p.error("Calibrated quantizers require activation calibration")
+    if args.scale_strength is not None and (not 0 <= args.scale_strength <= 1 or
+                                            args.quantizer != "calibrated-symmetric"):
+        p.error("Scale strength requires calibrated-symmetric and must be in [0, 1]")
     from transformers import AutoModelForCausalLM, AutoTokenizer
     device = torch.device(args.device)
     print("[Load tokenizer and corpus] 0% | ETA pending", flush=True)
@@ -230,12 +235,16 @@ def main():
     if args.profile_dir:
         profile_decode(model, tokens, args, device, args.profile_dir, "fp16")
     calibrations = None
+    scale_records = None
     if args.selection == "activation":
         cal_tokens = tokenizer(args.calibration_text_file.read_text(encoding="utf-8"),
                                add_special_tokens=False, return_tensors="pt").input_ids[0]
         calibrations = collect_calibration(model, cal_tokens, device, args.group_size,
                                            args.context, args.calibration_windows,
                                            args.calibration_samples)
+        if args.scale_strength is not None:
+            from indra_scale import fold_llama_scales
+            scale_records = fold_llama_scales(model, calibrations, args.group_size, args.scale_strength)
     model.cpu()
     if device.type == "cuda":
         torch.cuda.empty_cache()
@@ -249,6 +258,7 @@ def main():
               "fraction": args.fraction, "group_size": args.group_size, "context": args.context,
               "chunks": args.chunks, "decode_steps": args.decode_steps, "fused": args.fused,
               "selection": args.selection, "quantizer": args.quantizer,
+              "scale_strength": args.scale_strength, "scale_records": scale_records,
               "legacy_fused": args.legacy_fused,
               "calibration_windows": args.calibration_windows if calibrations else None,
               "calibration_samples_per_window": args.calibration_samples if calibrations else None,

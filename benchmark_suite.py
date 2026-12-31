@@ -60,7 +60,8 @@ def checkpoint_evaluation(path, method, base, tokens, args):
 
 
 def write_summary(results, target):
-    rows = [("FP16", results["indra-activation-mixed"]["fp16"])]
+    first = next(value for name, value in results.items() if name.startswith("indra-"))
+    rows = [("FP16", first["fp16"])]
     rows += [(name, value["tiered"]) for name, value in results.items() if name.startswith("indra-")]
     rows += [(name.upper(), results[name]["metrics"]) for name in ("awq", "gptq")
              if "metrics" in results[name]]
@@ -96,6 +97,7 @@ def main():
     p.add_argument("--repeats", type=int, default=3)
     p.add_argument("--fraction", type=float, default=.05)
     p.add_argument("--profile", action="store_true")
+    p.add_argument("--scale-experiment", action="store_true")
     args = p.parse_args()
     if min(args.context-1, args.chunks, args.decode_steps, args.repeats) < 1:
         p.error("All counts must be positive and context must exceed one")
@@ -104,7 +106,7 @@ def main():
     args.output_dir.mkdir(parents=True, exist_ok=True)
     script = Path(__file__).with_name("evaluate_lm.py")
     results = {}
-    for name, options in [
+    variants = [
         ("indra-weight-legacy", ["--selection", "weight", "--legacy-fused"]),
         ("indra-weight-mixed", ["--selection", "weight"]),
         ("indra-activation-mixed", ["--selection", "activation",
@@ -112,7 +114,16 @@ def main():
         *[(f"indra-symmetric-g{group}", ["--selection", "activation", "--quantizer",
             "calibrated-symmetric", "--fraction", "0", "--group-size", str(group),
             "--calibration-text-file", str(args.calibration_text)])
-          for group in (128, 256)]]:
+          for group in (128, 256)]]
+    if args.scale_experiment:
+        common = ["--selection", "activation", "--quantizer", "calibrated-symmetric",
+                  "--calibration-text-file", str(args.calibration_text),
+                  "--calibration-windows", "8", "--fraction", "0"]
+        variants = [("indra-symmetric-g256", [*common, "--group-size", "256"]),
+                    ("indra-scaled-g256", [*common, "--group-size", "256", "--scale-strength", "1"]),
+                    ("indra-scaled-half-g256", [*common, "--group-size", "256", "--scale-strength", ".5"]),
+                    ("indra-scaled-g128", [*common, "--group-size", "128", "--scale-strength", "1"])]
+    for name, options in variants:
         out = args.output_dir / f"{name}.json"
         command = [sys.executable, "-u", str(script), "--model", str(args.model),
                    "--text-file", str(args.test_text), "--device", "cuda", "--fused",
