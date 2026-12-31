@@ -109,10 +109,10 @@ def main():
         ("indra-weight-mixed", ["--selection", "weight"]),
         ("indra-activation-mixed", ["--selection", "activation",
                                     "--calibration-text-file", str(args.calibration_text)]),
-        *[(f"indra-feedback-{label}", ["--selection", "activation", "--quantizer",
-            "calibrated-feedback", "--fraction", str(fraction),
+        *[(f"indra-symmetric-g{group}", ["--selection", "activation", "--quantizer",
+            "calibrated-symmetric", "--fraction", "0", "--group-size", str(group),
             "--calibration-text-file", str(args.calibration_text)])
-          for label, fraction in (("0pct", 0), ("1pct", .01))]]:
+          for group in (128, 256)]]:
         out = args.output_dir / f"{name}.json"
         command = [sys.executable, "-u", str(script), "--model", str(args.model),
                    "--text-file", str(args.test_text), "--device", "cuda", "--fused",

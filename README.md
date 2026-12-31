@@ -146,9 +146,12 @@ kernel remain unchanged. This is a local approximation to second-order error
 compensation, and the mean-absolute scale candidates are inspired by BitNet's
 scaling. It does not implement GPTQ, AWQ or ternary BitNet training.
 
-The comparison notebook evaluates 0% and 1% FP16-row variants on held-out
-WikiText-2. Calibration error can improve without improving perplexity on unseen
-data. Quantization time and calibration memory also increase.
+`--quantizer calibrated-symmetric --selection activation --fraction 0` uses an
+implicit zero point of eight and stores one FP16 scale per group. The CUDA path
+also supports symmetric groups with retained FP16 rows. The comparison notebook
+evaluates group sizes 128 and 256 on held-out WikiText-2. Calibration error can
+improve without improving perplexity on unseen data. Quantization time and
+calibration memory also increase.
 
 The underlying ideas are described in [AWQ](https://arxiv.org/abs/2306.00978),
 [GPTQ](https://arxiv.org/abs/2210.17323) and

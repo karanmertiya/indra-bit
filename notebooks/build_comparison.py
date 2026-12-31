@@ -20,7 +20,7 @@ checkpoints from Hugging Face. Attach WikiText-2 raw data as a Kaggle input.
 Enable internet and a GPU with a CUDA toolkit and Ninja.
 The validation split is used for calibration and the test split for evaluation.
 The suite measures FP16, legacy and single-launch Indra-Bit, activation-aware
-Indra-Bit, and experimental calibrated-feedback variants at 0% and 1% FP16 rows.
+Indra-Bit, and experimental symmetric INT4 variants with groups of 128 and 256.
 AWQ and GPTQ are required for this notebook.
 """)
 add("code", """import os, sys, subprocess, importlib.metadata

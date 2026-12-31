@@ -179,7 +179,7 @@ def main():
     p.add_argument("--fused", action="store_true")
     p.add_argument("--legacy-fused", action="store_true", help="Use the two-stage CUDA path")
     p.add_argument("--selection", choices=["weight", "activation"], default="weight")
-    p.add_argument("--quantizer", choices=["minmax", "calibrated-feedback"], default="minmax")
+    p.add_argument("--quantizer", choices=["minmax", "calibrated-feedback", "calibrated-symmetric"], default="minmax")
     p.add_argument("--calibration-text-file", type=Path)
     p.add_argument("--calibration-windows", type=int, default=4)
     p.add_argument("--calibration-samples", type=int, default=8)
@@ -199,8 +199,8 @@ def main():
     if args.selection == "activation" and (not args.calibration_text_file or
             args.calibration_text_file.resolve() == args.text_file.resolve()):
         p.error("activation selection requires a separate calibration text file")
-    if args.quantizer == "calibrated-feedback" and args.selection != "activation":
-        p.error("calibrated-feedback requires activation calibration")
+    if args.quantizer != "minmax" and args.selection != "activation":
+        p.error("Calibrated quantizers require activation calibration")
     from transformers import AutoModelForCausalLM, AutoTokenizer
     device = torch.device(args.device)
     print("[Load tokenizer and corpus] 0% | ETA pending", flush=True)

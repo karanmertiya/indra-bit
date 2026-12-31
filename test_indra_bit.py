@@ -19,8 +19,12 @@ def test_forward_matches_reconstructed_weights(fraction):
     w, x, bias = torch.randn(8, 256), torch.randn(2, 3, 256), torch.randn(8)
     layer = TieredLinear(w, fraction, 128, bias)
     dense = torch.empty_like(w)
-    if layer.int4_idx.numel():
-        dense[layer.int4_idx] = unpack_int4(layer.packed, layer.scales, layer.offsets)
+    if layer.packed.shape[0]:
+        low = unpack_int4(layer.packed, layer.scales, layer.offsets)
+        if not layer.fp16_idx.numel():
+            dense.copy_(low)
+        else:
+            dense[layer.int4_idx] = low
     if layer.fp16_idx.numel():
         dense[layer.fp16_idx] = layer.weight_fp16.float()
     torch.testing.assert_close(layer(x), F.linear(x, dense, bias))
@@ -82,6 +86,27 @@ def test_calibrated_feedback_requires_valid_inputs():
             pack_calibrated_feedback(w, x)
     p, s, z = pack_calibrated_feedback(w, torch.zeros(3, 256))
     torch.testing.assert_close(unpack_int4(p, s, z), w)
+
+
+@pytest.mark.parametrize("fraction", [0, .25, 1])
+def test_symmetric_format_and_forward(fraction):
+    from indra_bit_engine import pack_symmetric_int4
+    torch.manual_seed(45)
+    w, x, cal = torch.randn(16, 256), torch.randn(3, 256), torch.randn(12, 256)
+    old = pack_symmetric_int4(w)
+    new = pack_calibrated_feedback(w, cal, symmetric=True)
+    assert new[2].numel() == 0
+    assert torch.all(row_scores(w, unpack_int4(*new), cal) <=
+                     row_scores(w, unpack_int4(*old), cal) + 1e-5)
+    layer = TieredLinear(w, fraction, calibration=cal, quantizer="calibrated-symmetric")
+    dense = w.half().float().clone()
+    low = unpack_int4(layer.packed, layer.scales, layer.offsets) if layer.packed.shape[0] else None
+    if not layer.fp16_idx.numel():
+        assert not layer.int4_idx.numel()
+        dense.copy_(low)
+    elif low is not None:
+        dense[layer.int4_idx] = low
+    torch.testing.assert_close(layer(x), F.linear(x, dense))
 
 
 def test_calibration_hooks_are_removed():
@@ -158,3 +183,20 @@ def test_cuda_mixed_and_legacy_match():
         reference = layer(x)
         torch.testing.assert_close(mixed, legacy, rtol=.01, atol=.03)
         torch.testing.assert_close(mixed, reference, rtol=.01, atol=.03)
+
+
+@pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA device required")
+def test_cuda_symmetric_matches_reference():
+    import os
+    if os.environ.get("INDRA_TEST_FUSED") != "1":
+        pytest.skip("Set INDRA_TEST_FUSED=1 to compile CUDA extensions")
+    torch.manual_seed(67)
+    w = torch.randn(32, 256, device="cuda", dtype=torch.float16)
+    x = torch.randn(1, 256, device="cuda", dtype=torch.float16)
+    cal = torch.randn(8, 256, device="cuda", dtype=torch.float16)
+    for fraction in (0, .25):
+        layer = TieredLinear(w, fraction, fused=True, calibration=cal,
+                             quantizer="calibrated-symmetric")
+        actual = layer(x)
+        layer.fused = False
+        torch.testing.assert_close(actual, layer(x), rtol=.01, atol=.03)

@@ -1,0 +1,313 @@
+{
+  "base_model": "/tmp/indra-checkpoints/fp16",
+  "test_text": "/kaggle/input/datasets/rohitgr/wikitext/wikitext-2-raw/wiki.test.raw",
+  "calibration_text": "/kaggle/input/datasets/rohitgr/wikitext/wikitext-2-raw/wiki.valid.raw",
+  "note": "External checkpoint provenance must be verified by the operator.",
+  "results": {
+    "indra-weight-legacy": {
+      "model": "/tmp/indra-checkpoints/fp16",
+      "device": "cuda",
+      "torch": "2.11.0+cu130",
+      "fraction": 0.05,
+      "group_size": 128,
+      "context": 128,
+      "chunks": 16,
+      "decode_steps": 16,
+      "fused": true,
+      "selection": "weight",
+      "quantizer": "minmax",
+      "legacy_fused": true,
+      "calibration_windows": null,
+      "calibration_samples_per_window": null,
+      "replaced_layers": 154,
+      "fp16": {
+        "perplexity": 14.898187311786995,
+        "scored_tokens": 2032,
+        "decode_tokens_per_second": 41.16300990566067,
+        "decode_seconds": [
+          0.3883491670000012,
+          0.38689025099995433,
+          0.39085606700001563
+        ],
+        "tensor_storage_bytes": 2200096896,
+        "peak_cuda_allocated_bytes": 2252988928
+      },
+      "tiered": {
+        "perplexity": 17.681142763796085,
+        "scored_tokens": 2032,
+        "decode_tokens_per_second": 21.428493932041007,
+        "decode_seconds": [
+          0.74620155599996,
+          0.7401442969999152,
+          0.7536622480000688
+        ],
+        "tensor_storage_bytes": 851308224,
+        "peak_cuda_allocated_bytes": 1033370112
+      }
+    },
+    "indra-weight-mixed": {
+      "model": "/tmp/indra-checkpoints/fp16",
+      "device": "cuda",
+      "torch": "2.11.0+cu130",
+      "fraction": 0.05,
+      "group_size": 128,
+      "context": 128,
+      "chunks": 16,
+      "decode_steps": 16,
+      "fused": true,
+      "selection": "weight",
+      "quantizer": "minmax",
+      "legacy_fused": false,
+      "calibration_windows": null,
+      "calibration_samples_per_window": null,
+      "replaced_layers": 154,
+      "fp16": {
+        "perplexity": 14.898187311786995,
+        "scored_tokens": 2032,
+        "decode_tokens_per_second": 36.591434091185114,
+        "decode_seconds": [
+          0.432508465000069,
+          0.4374508189999915,
+          0.4418231370000285
+        ],
+        "tensor_storage_bytes": 2200096896,
+        "peak_cuda_allocated_bytes": 2252988928
+      },
+      "tiered": {
+        "perplexity": 17.681142763796085,
+        "scored_tokens": 2032,
+        "decode_tokens_per_second": 36.80993304264098,
+        "decode_seconds": [
+          0.45998372399992604,
+          0.4236094640000374,
+          0.4204026639999938
+        ],
+        "tensor_storage_bytes": 851308224,
+        "peak_cuda_allocated_bytes": 1033370112
+      }
+    },
+    "indra-activation-mixed": {
+      "model": "/tmp/indra-checkpoints/fp16",
+      "device": "cuda",
+      "torch": "2.11.0+cu130",
+      "fraction": 0.05,
+      "group_size": 128,
+      "context": 128,
+      "chunks": 16,
+      "decode_steps": 16,
+      "fused": true,
+      "selection": "activation",
+      "quantizer": "minmax",
+      "legacy_fused": false,
+      "calibration_windows": 4,
+      "calibration_samples_per_window": 8,
+      "replaced_layers": 154,
+      "fp16": {
+        "perplexity": 14.898187311786995,
+        "scored_tokens": 2032,
+        "decode_tokens_per_second": 40.10077813438065,
+        "decode_seconds": [
+          0.38625235099993915,
+          0.39525678100005734,
+          0.41547512199997527
+        ],
+        "tensor_storage_bytes": 2200096896,
+        "peak_cuda_allocated_bytes": 2252988928
+      },
+      "tiered": {
+        "perplexity": 17.33187648342707,
+        "scored_tokens": 2032,
+        "decode_tokens_per_second": 29.881980613307725,
+        "decode_seconds": [
+          0.5345651999999745,
+          0.5368146860000707,
+          0.5349393410000403
+        ],
+        "tensor_storage_bytes": 851308224,
+        "peak_cuda_allocated_bytes": 1033370112
+      }
+    },
+    "indra-feedback-0pct": {
+      "model": "/tmp/indra-checkpoints/fp16",
+      "device": "cuda",
+      "torch": "2.11.0+cu130",
+      "fraction": 0.0,
+      "group_size": 128,
+      "context": 128,
+      "chunks": 16,
+      "decode_steps": 16,
+      "fused": true,
+      "selection": "activation",
+      "quantizer": "calibrated-feedback",
+      "legacy_fused": false,
+      "calibration_windows": 4,
+      "calibration_samples_per_window": 8,
+      "replaced_layers": 154,
+      "fp16": {
+        "perplexity": 14.898187311786995,
+        "scored_tokens": 2032,
+        "decode_tokens_per_second": 41.73607978140232,
+        "decode_seconds": [
+          0.388208107999958,
+          0.38100302599991664,
+          0.3808729239999593
+        ],
+        "tensor_storage_bytes": 2200096896,
+        "peak_cuda_allocated_bytes": 2252988928
+      },
+      "tiered": {
+        "perplexity": 16.731094061081542,
+        "scored_tokens": 2032,
+        "decode_tokens_per_second": 38.37512990720682,
+        "decode_seconds": [
+          0.42012748600006944,
+          0.41695211299997936,
+          0.413730499000053
+        ],
+        "tensor_storage_bytes": 780202112,
+        "peak_cuda_allocated_bytes": 965936128
+      }
+    },
+    "indra-feedback-1pct": {
+      "model": "/tmp/indra-checkpoints/fp16",
+      "device": "cuda",
+      "torch": "2.11.0+cu130",
+      "fraction": 0.01,
+      "group_size": 128,
+      "context": 128,
+      "chunks": 16,
+      "decode_steps": 16,
+      "fused": true,
+      "selection": "activation",
+      "quantizer": "calibrated-feedback",
+      "legacy_fused": false,
+      "calibration_windows": 4,
+      "calibration_samples_per_window": 8,
+      "replaced_layers": 154,
+      "fp16": {
+        "perplexity": 14.898187311786995,
+        "scored_tokens": 2032,
+        "decode_tokens_per_second": 40.907810169227695,
+        "decode_seconds": [
+          0.3889308410000467,
+          0.3919246560000147,
+          0.39251457099999243
+        ],
+        "tensor_storage_bytes": 2200096896,
+        "peak_cuda_allocated_bytes": 2252988928
+      },
+      "tiered": {
+        "perplexity": 16.56606626582018,
+        "scored_tokens": 2032,
+        "decode_tokens_per_second": 36.89743280991792,
+        "decode_seconds": [
+          0.4365653019999627,
+          0.43935197200005405,
+          0.4249862399999529
+        ],
+        "tensor_storage_bytes": 794297600,
+        "peak_cuda_allocated_bytes": 974178304
+      }
+    },
+    "awq": {
+      "checkpoint": "/tmp/indra-checkpoints/awq",
+      "backend": "autoawq",
+      "validation_probes": [
+        {
+          "backend": "autoawq",
+          "loss": 2.240060806274414
+        }
+      ],
+      "quantization_config": {
+        "quant_method": "awq",
+        "bits": 4,
+        "group_size": 128,
+        "zero_point": true,
+        "version": "gemm",
+        "backend": "autoawq",
+        "fuse_max_seq_len": null,
+        "modules_to_not_convert": null,
+        "exllama_config": null,
+        "modules_to_fuse": null,
+        "do_fuse": false
+      },
+      "metrics": {
+        "perplexity": 15.619982762969203,
+        "scored_tokens": 2032,
+        "decode_tokens_per_second": 20.174533181728354,
+        "decode_seconds": [
+          0.7928147520000266,
+          0.7931923800000504,
+          0.7932300759999862
+        ],
+        "tensor_storage_bytes": 765694080,
+        "peak_cuda_allocated_bytes": 822257152
+      }
+    },
+    "gptq": {
+      "checkpoint": "/tmp/indra-checkpoints/gptq",
+      "backend": "triton",
+      "validation_probes": [
+        {
+          "backend": "triton",
+          "loss": 2.2802844047546387
+        }
+      ],
+      "quantization_config": {
+        "quant_method": "gptq",
+        "bits": 4,
+        "tokenizer": null,
+        "dataset": null,
+        "group_size": 128,
+        "damp_percent": 0.1,
+        "desc_act": true,
+        "sym": true,
+        "true_sequential": true,
+        "checkpoint_format": "gptq",
+        "meta": null,
+        "backend": "triton",
+        "use_cuda_fp16": false,
+        "model_seqlen": null,
+        "block_name_to_quantize": null,
+        "module_name_preceding_first_block": null,
+        "batch_size": 1,
+        "pad_token_id": null,
+        "use_exllama": true,
+        "max_input_length": null,
+        "exllama_config": {
+          "version": 1
+        },
+        "cache_block_outputs": true,
+        "modules_in_block_to_quantize": [
+          [
+            "self_attn.k_proj",
+            "self_attn.v_proj",
+            "self_attn.q_proj"
+          ],
+          [
+            "self_attn.o_proj"
+          ],
+          [
+            "mlp.up_proj",
+            "mlp.gate_proj"
+          ],
+          [
+            "mlp.down_proj"
+          ]
+        ]
+      },
+      "metrics": {
+        "perplexity": 16.054250335542957,
+        "scored_tokens": 2032,
+        "decode_tokens_per_second": 18.69292638476279,
+        "decode_seconds": [
+          0.8653379980000864,
+          0.8637669600000208,
+          0.8387112850000449
+        ],
+        "tensor_storage_bytes": 767271040,
+        "peak_cuda_allocated_bytes": 822077952
+      }
+    }
+  }
+}

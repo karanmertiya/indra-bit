@@ -33,7 +33,7 @@ void int4_gemv_kernel(
     for (int u = lane; u < u32pr; u += 32) {
         int c0  = u << 3;
         float sc = __half2float(__ldg(&scales[row * ng + c0/gs]));
-        float zp = __half2float(__ldg(&zeros [row * ng + c0/gs]));
+        float zp = zeros ? __half2float(__ldg(&zeros[row * ng + c0/gs])) : -8.f * sc;
         uint32_t p = __ldg(&w_u32[row * u32pr + u]);
         #pragma unroll
         for (int k = 0; k < 8; k++)
@@ -55,7 +55,7 @@ torch::Tensor gemv_int4(torch::Tensor wu, torch::Tensor sc, torch::Tensor zp,
     int4_gemv_kernel<<<blk, 256, in_f*sizeof(half), s.stream()>>>(
         (const uint32_t*)wu.data_ptr<int32_t>(),
         (const half*)sc.data_ptr<at::Half>(),
-        (const half*)zp.data_ptr<at::Half>(),
+        zp.numel() ? (const half*)zp.data_ptr<at::Half>() : nullptr,
         (const half*)X.data_ptr<at::Half>(),
         (half*)Y.data_ptr<at::Half>(),
         in_f, out_rows, gs);
@@ -68,4 +68,4 @@ torch::Tensor gemv_int4(torch::Tensor wu, torch::Tensor sc, torch::Tensor zp,
 def load_kernel():
     from torch.utils.cpp_extension import load_inline
     cpp = '#include <torch/extension.h>\ntorch::Tensor gemv_int4(torch::Tensor, torch::Tensor, torch::Tensor, torch::Tensor, int, int, int);'
-    return load_inline(name='indra_bit_gemv_v1', cpp_sources=cpp, cuda_sources=CUDA_SOURCE, functions=['gemv_int4'], extra_cuda_cflags=['-O3'], verbose=False)
+    return load_inline(name='indra_bit_gemv_v2', cpp_sources=cpp, cuda_sources=CUDA_SOURCE, functions=['gemv_int4'], extra_cuda_cflags=['-O3'], verbose=False)

@@ -24,7 +24,7 @@ __global__ void mixed_gemv(
             int col = u * 8;
             int g = row * (cols / group) + col / group;
             float scale = __half2float(scales[g]);
-            float offset = __half2float(offsets[g]);
+            float offset = offsets ? __half2float(offsets[g]) : -8.f * scale;
             uint32_t p = packed[row * (cols / 8) + u];
             #pragma unroll
             for (int k = 0; k < 8; ++k)
@@ -49,7 +49,7 @@ torch::Tensor gemv_mixed(torch::Tensor p, torch::Tensor s, torch::Tensor z,
     auto stream = c10::cuda::getCurrentCUDAStream();
     mixed_gemv<<<(rows + 7)/8, 256, cols*sizeof(half), stream.stream()>>>(
         (const uint32_t*)p.data_ptr<int32_t>(), (const half*)s.data_ptr<at::Half>(),
-        (const half*)z.data_ptr<at::Half>(), (const half*)h.data_ptr<at::Half>(),
+        z.numel() ? (const half*)z.data_ptr<at::Half>() : nullptr, (const half*)h.data_ptr<at::Half>(),
         li.data_ptr<int64_t>(), hi.data_ptr<int64_t>(), (const half*)x.data_ptr<at::Half>(),
         (half*)y.data_ptr<at::Half>(), cols, li.numel(), hi.numel(), group);
     C10_CUDA_KERNEL_LAUNCH_CHECK();
@@ -64,6 +64,6 @@ def load_mixed_kernel():
     declaration = ('#include <torch/extension.h>\n'
                    'torch::Tensor gemv_mixed(torch::Tensor, torch::Tensor, torch::Tensor, '
                    'torch::Tensor, torch::Tensor, torch::Tensor, torch::Tensor, int64_t, int64_t);')
-    return load_inline(name='indra_bit_mixed_v2', cpp_sources=declaration,
+    return load_inline(name='indra_bit_mixed_v3', cpp_sources=declaration,
                        cuda_sources=CUDA_SOURCE, functions=['gemv_mixed'],
                        extra_cuda_cflags=['-O3'], verbose=False)

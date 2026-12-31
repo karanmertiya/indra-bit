@@ -34,8 +34,27 @@ def pack_int4(w, group_size=128):
 def unpack_int4(packed, scales, offsets, group_size=128, dtype=torch.float32):
     shifts = torch.arange(0, 32, 4, device=packed.device, dtype=torch.int32)
     q = ((packed.unsqueeze(-1) >> shifts) & 15).reshape(packed.shape[0], -1, group_size)
+    if not offsets.numel():
+        offsets = -8 * scales.float()
     return (q.float() * scales.float().unsqueeze(-1) + offsets.float().unsqueeze(-1)).reshape(
         packed.shape[0], -1).to(dtype)
+
+
+def pack_symmetric_int4(w, group_size=128):
+    """Pack signed four-bit groups with an implicit zero point of eight."""
+    if w.ndim != 2 or group_size <= 0 or group_size % 8 or w.shape[1] % group_size:
+        raise ValueError("Expected a matrix with columns divisible by a group size divisible by 8")
+    if not torch.isfinite(w).all():
+        raise ValueError("Weights must be finite")
+    rows, cols = w.shape
+    groups = w.float().reshape(rows, cols // group_size, group_size)
+    scales = (groups.abs().amax(-1) / 7).clamp_min(1e-5).half()
+    if not torch.isfinite(scales).all():
+        raise ValueError("Quantization metadata overflows FP16")
+    q = (groups / scales.float().unsqueeze(-1)).round().add(8).clamp(0, 15).to(torch.int32)
+    shifts = torch.arange(0, 32, 4, device=w.device, dtype=torch.int32)
+    packed = (q.reshape(rows, cols//8, 8) << shifts).sum(-1).to(torch.int32)
+    return packed.contiguous(), scales.contiguous(), scales.new_empty((rows, 0))
 
 
 def row_scores(weight, reconstructed, calibration=None, chunk_rows=256):
@@ -55,13 +74,13 @@ def row_scores(weight, reconstructed, calibration=None, chunk_rows=256):
 
 
 @torch.no_grad()
-def pack_calibrated_feedback(weight, calibration, group_size=128, damping=0.01):
+def pack_calibrated_feedback(weight, calibration, group_size=128, damping=0.01, symmetric=False):
     """Fit group scales to activation energy and carry residuals into the next group.
 
     Select the original min/max encoding per row when it has lower calibration
     output error. The resulting format is identical to pack_int4.
     """
-    baseline = pack_int4(weight, group_size)
+    baseline = (pack_symmetric_int4 if symmetric else pack_int4)(weight, group_size)
     if (calibration is None or calibration.ndim != 2 or not calibration.shape[0]
             or calibration.shape[1] != weight.shape[1] or not torch.isfinite(calibration).all()):
         raise ValueError("A finite, nonempty calibration matrix matching the input is required")
@@ -86,7 +105,11 @@ def pack_calibrated_feedback(weight, calibration, group_size=128, damping=0.01):
         best_error = torch.full((rows, 1), float('inf'), device=w.device)
         best_q, best_s, best_o = None, None, None
         # Include min/max and symmetric scales centered on the mean absolute weight.
-        candidates = [(((hi-lo)/15).clamp_min(1e-5), lo)]
+        if symmetric:
+            base_scale = (group.abs().amax(1, keepdim=True)/7).clamp_min(1e-5)
+            candidates = [(base_scale, -8 * base_scale)]
+        else:
+            candidates = [(((hi-lo)/15).clamp_min(1e-5), lo)]
         for multiplier in (1.8, 2.2, 2.6, 3.0):
             scale = (absmean * multiplier / 7).clamp_min(1e-5)
             candidates.append((scale, -8 * scale))
@@ -106,7 +129,9 @@ def pack_calibrated_feedback(weight, calibration, group_size=128, damping=0.01):
         g = start // group_size
         words = (best_q.to(torch.int32).reshape(rows, group_size//8, 8) << shifts).sum(-1)
         packed[:, start//8:(start+group_size)//8] = words.to(torch.int32)
-        scales[:, g], offsets[:, g] = best_s[:, 0].half(), best_o[:, 0].half()
+        scales[:, g] = best_s[:, 0].half()
+        if not symmetric:
+            offsets[:, g] = best_o[:, 0].half()
         correction = None
         if start + group_size < cols:
             xn = x[:, start+group_size:start+2*group_size]
@@ -134,8 +159,9 @@ class TieredLinear(nn.Module):
             raise ValueError("Expected a nonempty matrix")
         self.out_features, self.in_features = weight.shape
         self.group_size, self.fused, self.mixed_fused = group_size, fused, mixed_fused
-        if quantizer == "calibrated-feedback":
-            packed, scales, offsets = pack_calibrated_feedback(weight.detach(), calibration, group_size)
+        if quantizer in ("calibrated-feedback", "calibrated-symmetric"):
+            packed, scales, offsets = pack_calibrated_feedback(weight.detach(), calibration, group_size,
+                symmetric=quantizer == "calibrated-symmetric")
         elif quantizer == "minmax":
             packed, scales, offsets = pack_int4(weight.detach(), group_size)
         else:
@@ -148,11 +174,11 @@ class TieredLinear(nn.Module):
         if n == 0:
             low = torch.arange(self.out_features, device=weight.device)
         self.register_buffer("fp16_idx", high.contiguous())
-        self.register_buffer("int4_idx", low.contiguous())
+        self.register_buffer("int4_idx", low.contiguous() if n else low.new_empty(0))
         self.register_buffer("weight_fp16", weight.detach()[high].half().contiguous())
         self.register_buffer("packed", packed[low].contiguous())
         self.register_buffer("scales", scales[low].contiguous())
-        self.register_buffer("offsets", offsets[low].contiguous())
+        self.register_buffer("offsets", offsets[low].contiguous() if offsets.numel() else offsets)
         self.register_buffer("bias", None if bias is None else bias.detach().clone())
 
     def storage_bytes(self):
@@ -186,9 +212,12 @@ class TieredLinear(nn.Module):
                     out[:, self.fp16_idx] = F.linear(flat, self.weight_fp16.to(x.dtype))
         else:
             weight = torch.empty((self.out_features, self.in_features), device=x.device, dtype=x.dtype)
-            if self.int4_idx.numel():
-                weight[self.int4_idx] = unpack_int4(
-                    self.packed, self.scales, self.offsets, self.group_size, x.dtype)
+            if self.packed.shape[0]:
+                low_weight = unpack_int4(self.packed, self.scales, self.offsets, self.group_size, x.dtype)
+                if not self.fp16_idx.numel():
+                    weight.copy_(low_weight)
+                else:
+                    weight[self.int4_idx] = low_weight
             if self.fp16_idx.numel():
                 weight[self.fp16_idx] = self.weight_fp16.to(x.dtype)
             out = F.linear(flat, weight)
