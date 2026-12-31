@@ -153,6 +153,11 @@ evaluates group sizes 128 and 256 on held-out WikiText-2. Calibration error can
 improve without improving perplexity on unseen data. Quantization time and
 calibration memory also increase.
 
+The [completed symmetric comparison](reports/kaggle-symmetric-v5.md) reports
+decode speed, tensor storage, perplexity and peak CUDA allocation alongside
+AWQ and GPTQ. Group 256 improved decode speed and tensor storage in this run,
+while both baselines retained better perplexity and lower peak allocation.
+
 The underlying ideas are described in [AWQ](https://arxiv.org/abs/2306.00978),
 [GPTQ](https://arxiv.org/abs/2210.17323) and
 [BitNet b1.58](https://arxiv.org/abs/2402.17764).
