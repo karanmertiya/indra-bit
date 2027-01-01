@@ -6,6 +6,18 @@ and the rest use packed 4-bit values with per-group FP16 scales and offsets.
 An optional CUDA extension decodes packed values inside a single-token GEMV.
 The dense PyTorch path supports CPU and batched inputs.
 
+## Measured results
+
+- [CPU decode study](reports/cpu.md) — A C++ AVX2 kernel decodes eight
+  INT4 weights per word without materializing the low-precision matrix.
+  On a trained character MLP, median min/max INT4 latency fell from 1,832 to
+  272 µs per forward. Dense FP32 took 124 µs. The study includes held-out
+  quality, raw latency samples and commands to retrain from scratch.
+- [TinyLlama GPU comparison](reports/kaggle-precision-v8.md) — The earlier
+  Kaggle run compares FP16, AWQ, GPTQ and three row budgets. Indra-Bit
+  all-INT4 used 0.754 GB of tensors and reached 43.31 tokens/s. AWQ had
+  better perplexity and lower peak allocation among those two methods.
+
 ## Reproduce the synthetic experiment
 
 Install PyTorch, then run from the repository root

@@ -194,8 +194,9 @@ def refit_symmetric_scales(weight, packed, scales, calibration, group_size, damp
 
 class TieredLinear(nn.Module):
     def __init__(self, weight, fp16_fraction=0.05, group_size=128, bias=None, fused=False,
-                 calibration=None, mixed_fused=True, quantizer="minmax"):
+                 calibration=None, mixed_fused=True, quantizer="minmax", cpu_fused=False):
         super().__init__()
+        self.cpu_fused = cpu_fused
         if not 0 <= fp16_fraction <= 1:
             raise ValueError("fp16_fraction must be between 0 and 1")
         if weight.ndim != 2 or min(weight.shape) == 0:
@@ -230,11 +231,17 @@ class TieredLinear(nn.Module):
         return sum(t.numel() * t.element_size() for t in self.buffers())
 
     def forward(self, x):
+        if not x.ndim or x.shape[-1] != self.in_features:
+            raise ValueError("Wrong input width")
         flat = x.reshape(-1, self.in_features)
         use_fused = (self.fused and x.is_cuda and x.dtype == torch.float16
                      and flat.shape[0] == 1 and self.packed.shape[0] > 0
                      and self.in_features * 2 <= 48 * 1024)
-        if use_fused:
+        if (self.cpu_fused and x.device.type == "cpu" and x.dtype == torch.float32
+                and flat.size(0) == 1 and self.packed.size(0) and not x.requires_grad):
+            from cpu_kernel import packed_cpu
+            out = packed_cpu(self, flat)
+        elif use_fused:
             if not self.fp16_idx.numel():
                 # With no FP16 rows the packed rows retain their original order.
                 from cuda_kernel import load_kernel
@@ -256,11 +263,12 @@ class TieredLinear(nn.Module):
                 if self.fp16_idx.numel():
                     out[:, self.fp16_idx] = F.linear(flat, self.weight_fp16.to(x.dtype))
         else:
-            weight = torch.empty((self.out_features, self.in_features), device=x.device, dtype=x.dtype)
+            if self.fp16_idx.numel():
+                weight = x.new_empty(self.out_features, self.in_features)
             if self.packed.shape[0]:
                 low_weight = unpack_int4(self.packed, self.scales, self.offsets, self.group_size, x.dtype)
                 if not self.fp16_idx.numel():
-                    weight.copy_(low_weight)
+                    weight = low_weight
                 else:
                     weight[self.int4_idx] = low_weight
             if self.fp16_idx.numel():
