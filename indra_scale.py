@@ -42,7 +42,7 @@ def search_scale(weights, inputs, group_size, strength=1.0, statistic=None, expa
 
 
 @torch.no_grad()
-def fold_llama_scales(model, calibrations, group_size=256, strength=1.0):
+def fold_llama_scales(model, calibrations, group_size=128, strength=1.0):
     """Apply equivalent scales to Llama norm, value and MLP projections.
 
     The calibration dictionary is updated to match the transformed inputs.

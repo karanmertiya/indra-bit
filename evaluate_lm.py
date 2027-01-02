@@ -2,6 +2,7 @@
 import argparse
 import json
 import math
+import statistics
 import time
 from pathlib import Path
 
@@ -67,7 +68,7 @@ def quantize_model(model, fraction, group_size, fused, calibrations=None, mixed_
 
 
 @torch.inference_mode()
-def collect_calibration(model, tokens, device, group_size=128, context=128, windows=4, samples=8):
+def collect_calibration(model, tokens, device, group_size=128, context=128, windows=4, samples=32):
     """Collect bounded, evenly spaced input rows from each eligible linear layer."""
     if min(context, windows, samples, group_size) < 1 or len(tokens) < context * windows:
         raise ValueError("Insufficient calibration tokens or invalid calibration settings")
@@ -99,46 +100,202 @@ def collect_calibration(model, tokens, device, group_size=128, context=128, wind
 
 @torch.inference_mode()
 def evaluate(model, tokens, args, device, label="Evaluation"):
+    if tokens.numel() < 2:
+        raise ValueError("Perplexity evaluation requires at least two tokens")
     if device.type == "cuda":
         torch.cuda.synchronize(device)
         torch.cuda.reset_peak_memory_stats(device)
-    losses = []
-    progress = Progress(f"{label}: perplexity", args.chunks)
-    for i in range(args.chunks):
-        ids = tokens[i*args.context:(i+1)*args.context].unsqueeze(0).to(device)
-        loss = model(input_ids=ids, labels=ids, use_cache=False).loss
-        losses.append(loss.float().item())
-        progress.update(i + 1)
+    stride = getattr(args, "ppl_stride", None)
+    if stride is not None:
+        if not 0 < stride < args.context:
+            raise ValueError("Sliding-window perplexity requires 0 < stride < context")
+        total = tokens.numel()
+        windows = max(1, math.ceil(max(0, total-args.context) / stride) + 1)
+        progress = Progress(f"{label}: sliding-window perplexity", windows)
+        total_nll, scored, window_rows = 0.0, 0, []
+        target_start, window_end = 1, min(args.context, total)
+        for index in range(windows):
+            window_start = max(0, window_end-args.context)
+            ids = tokens[window_start:window_end].unsqueeze(0).to(device)
+            local_target = max(1, target_start-window_start)
+            labels = ids.clone()
+            labels[:, :local_target] = -100
+            output = model(input_ids=ids, labels=labels, use_cache=False)
+            count = int((labels[:, 1:] != -100).sum().item())
+            if count:
+                nll = output.loss.float().item() * count
+                total_nll += nll
+                scored += count
+                window_rows.append({"start": window_start, "end": window_end,
+                                    "scored_tokens": count, "nll": nll})
+            progress.update(index+1)
+            if window_end >= total:
+                break
+            target_start = window_end
+            window_end = min(target_start+stride, total)
+        if scored != max(0, total-1):
+            raise RuntimeError(f"Sliding window scored {scored} tokens, expected {max(0, total-1)}")
+        perplexity = math.exp(total_nll/scored) if scored else float("nan")
+        quality = {"perplexity": perplexity, "scored_tokens": scored,
+                   "negative_log_likelihood": total_nll, "windows": window_rows,
+                   "context": args.context, "stride": stride}
+    else:
+        losses = []
+        progress = Progress(f"{label}: perplexity", args.chunks)
+        for i in range(args.chunks):
+            ids = tokens[i*args.context:(i+1)*args.context].unsqueeze(0).to(device)
+            loss = model(input_ids=ids, labels=ids, use_cache=False).loss
+            losses.append(loss.float().item())
+            progress.update(i+1)
+        quality = {"perplexity": math.exp(sum(losses)/len(losses)),
+                   "scored_tokens": args.chunks*(args.context-1),
+                   "context": args.context, "stride": None}
 
-    start = args.chunks * args.context
-    prompt = tokens[start:start+args.context].unsqueeze(0).to(device)
-    next_ids = tokens[start+args.context:start+args.context+args.decode_steps].to(device)
+    serving = None
+    legacy_decode_samples = None
+    if getattr(args, "serving", False):
+        serving = benchmark_serving(model, tokens, args, device)
+        selected = next(s for s in serving if s["batch_size"] == 1 and
+                        s["prompt_tokens"] == args.context)
+        decode_seconds = selected["decode_p50_ms"] / 1000
+        peak = max(s["peak_cuda_allocated_bytes"] or 0 for s in serving)
+    else:
+        start = args.chunks * args.context
+        prompt = tokens[start:start+args.context].unsqueeze(0).to(device)
+        next_ids = tokens[start+args.context:start+args.context+args.decode_steps].to(device)
+        def sync():
+            if device.type == "cuda":
+                torch.cuda.synchronize(device)
+        def decode():
+            cache = model(input_ids=prompt, use_cache=True).past_key_values
+            sync()
+            begin = time.perf_counter()
+            for token in next_ids:
+                cache = model(input_ids=token.reshape(1, 1), past_key_values=cache,
+                              use_cache=True).past_key_values
+            sync()
+            return time.perf_counter() - begin
+        progress = Progress(f"{label}: decode warmup and timing", args.repeats + 1)
+        decode()
+        progress.update(1)
+        times = []
+        for i in range(args.repeats):
+            times.append(decode())
+            progress.update(i + 2)
+        decode_seconds = statistics.median(times)
+        peak = torch.cuda.max_memory_allocated(device) if device.type == "cuda" else None
+        serving = [{"batch_size": 1, "prompt_tokens": args.context,
+                    "decode_p50_ms": decode_seconds*1000,
+                    "decode_p95_ms": sorted(times)[min(len(times)-1, math.ceil(.95*len(times))-1)],
+                    "decode_tokens_per_second": args.decode_steps/decode_seconds,
+                    "peak_cuda_allocated_bytes": peak}]
+
+    return {**quality, "decode_tokens_per_second": args.decode_steps/decode_seconds,
+            "decode_seconds": legacy_decode_samples, "decode_median_seconds": decode_seconds,
+            "tensor_storage_bytes": tensor_storage_bytes(model),
+            "peak_cuda_allocated_bytes": peak, "serving": serving}
+
+
+def benchmark_serving(model, tokens, args, device):
+    """Measure prompt prefill and cached decode across a small serving matrix."""
+    contexts = getattr(args, "prompt_lengths", [args.context])
+    batches = getattr(args, "batch_sizes", [1])
+    repeats = args.repeats
+    output_tokens = args.decode_steps
+    results = []
+    total_steps = len(contexts) * len(batches) * (3 + 2 * repeats)
+    progress = Progress("Serving profile", total_steps)
+    completed = 0
+
+    def advance():
+        nonlocal completed
+        completed += 1
+        progress.update(completed)
+
     def sync():
         if device.type == "cuda":
             torch.cuda.synchronize(device)
-    def decode():
-        cache = model(input_ids=prompt, use_cache=True).past_key_values
-        sync()
-        begin = time.perf_counter()
-        for token in next_ids:
-            cache = model(input_ids=token.reshape(1, 1), past_key_values=cache,
-                          use_cache=True).past_key_values
-        sync()
-        return time.perf_counter() - begin
-    progress = Progress(f"{label}: decode warmup and timing", args.repeats + 1)
-    decode()
-    progress.update(1)
-    times = []
-    for i in range(args.repeats):
-        times.append(decode())
-        progress.update(i + 2)
-    mean = sum(times) / len(times)
-    peak = torch.cuda.max_memory_allocated(device) if device.type == "cuda" else None
-    return {"perplexity": math.exp(sum(losses)/len(losses)),
-            "scored_tokens": args.chunks * (args.context-1),
-            "decode_tokens_per_second": args.decode_steps / mean,
-            "decode_seconds": times, "tensor_storage_bytes": tensor_storage_bytes(model),
-            "peak_cuda_allocated_bytes": peak}
+
+    def decode_ids_for(rep):
+        positions = (torch.arange(output_tokens) + rep*output_tokens) % tokens.numel()
+        return tokens[positions].to(device)
+
+    for context in contexts:
+        if context > tokens.numel() or context < 2:
+            raise ValueError(f"Prompt length {context} exceeds the token corpus")
+        for batch in batches:
+            if tokens.numel() < batch*context+output_tokens:
+                raise ValueError("Token corpus is too short for the requested serving batch")
+            max_start = max(1, tokens.numel()-batch*context-output_tokens+1)
+
+            def prompt_for(rep):
+                starts = [(rep*batch*context+j*context) % max_start for j in range(batch)]
+                return torch.stack([tokens[s:s+context] for s in starts]).to(device)
+
+            def prefill(prompt):
+                return model(input_ids=prompt, use_cache=True).past_key_values
+
+            # Warm both paths before starting the recorded sample window.
+            for rep in range(2):
+                prefill(prompt_for(rep))
+                advance()
+            warm_cache = prefill(prompt_for(2))
+            warm_ids = decode_ids_for(0)
+            for step in range(output_tokens):
+                warm_token = warm_ids[step].reshape(1, 1).expand(batch, 1)
+                warm_cache = model(input_ids=warm_token, past_key_values=warm_cache,
+                                   use_cache=True).past_key_values
+            del warm_cache
+            advance()
+            sync()
+            if device.type == "cuda":
+                torch.cuda.reset_peak_memory_stats(device)
+
+            prefill_ms = []
+            for rep in range(repeats):
+                prompt = prompt_for(rep+2)
+                sync()
+                start = time.perf_counter()
+                cache = prefill(prompt)
+                sync()
+                prefill_ms.append((time.perf_counter()-start)*1000)
+                del cache
+                advance()
+
+            decode_ms = []
+            for rep in range(repeats):
+                prompt = prompt_for(rep+2)
+                cache = prefill(prompt)
+                decode_ids = decode_ids_for(rep)
+                sync()
+                begin = time.perf_counter()
+                for step in range(output_tokens):
+                    token = decode_ids[step].reshape(1, 1).expand(batch, 1)
+                    cache = model(input_ids=token, past_key_values=cache,
+                                  use_cache=True).past_key_values
+                sync()
+                decode_ms.append((time.perf_counter()-begin)*1000)
+                del cache
+                advance()
+
+            peak_allocated = torch.cuda.max_memory_allocated(device) if device.type == "cuda" else None
+            peak_reserved = torch.cuda.max_memory_reserved(device) if device.type == "cuda" else None
+            sorted_prefill, sorted_decode = sorted(prefill_ms), sorted(decode_ms)
+            p95_index = min(repeats-1, math.ceil(.95*repeats)-1)
+            median_prefill = statistics.median(prefill_ms)
+            median_decode = statistics.median(decode_ms)
+            results.append({"batch_size": batch, "prompt_tokens": context,
+                "output_tokens": output_tokens,
+                "prefill_p50_ms": median_prefill,
+                "prefill_p95_ms": sorted_prefill[p95_index],
+                "prefill_tokens_per_second": batch*context/(median_prefill/1000),
+                "decode_p50_ms": median_decode,
+                "decode_p95_ms": sorted_decode[p95_index],
+                "decode_tokens_per_second": batch*output_tokens/(median_decode/1000),
+                "per_request_decode_tokens_per_second": output_tokens/(median_decode/1000),
+                "peak_cuda_allocated_bytes": peak_allocated,
+                "peak_cuda_reserved_bytes": peak_reserved})
+    return results
 
 
 @torch.inference_mode()
@@ -174,8 +331,14 @@ def main():
     p.add_argument("--group-size", type=int, default=128)
     p.add_argument("--context", type=int, default=256)
     p.add_argument("--chunks", type=int, default=4)
+    p.add_argument("--ppl-stride", type=int,
+                   help="Score the full corpus with overlapping context windows")
     p.add_argument("--decode-steps", type=int, default=16)
     p.add_argument("--repeats", type=int, default=3)
+    p.add_argument("--serving", action="store_true",
+                   help="Measure prefill and cached decode across batches and prompt lengths")
+    p.add_argument("--prompt-lengths", type=int, nargs="+", default=[128])
+    p.add_argument("--batch-sizes", type=int, nargs="+", default=[1])
     p.add_argument("--fused", action="store_true")
     p.add_argument("--legacy-fused", action="store_true", help="Use the two-stage CUDA path")
     p.add_argument("--selection", choices=["weight", "activation"], default="weight")
@@ -190,8 +353,15 @@ def main():
     p.add_argument("--checkpoint-method", choices=["awq", "gptq"])
     p.add_argument("--output", type=Path)
     args = p.parse_args()
+    torch.manual_seed(42)
+    if torch.cuda.is_available():
+        torch.cuda.manual_seed_all(42)
     if min(args.context-1, args.chunks, args.decode_steps, args.repeats, args.group_size) < 1:
         p.error("context must exceed one and all counts must be positive")
+    if args.ppl_stride is not None and not 0 < args.ppl_stride < args.context:
+        p.error("ppl-stride must be positive and less than context")
+    if any(value < 1 for value in (*args.prompt_lengths, *args.batch_sizes)):
+        p.error("Prompt lengths and batch sizes must be positive")
     if not 0 <= args.fraction <= 1 or args.group_size % 8:
         p.error("fraction must be in [0,1] and group size divisible by 8")
     if min(args.calibration_windows, args.calibration_samples) < 1:

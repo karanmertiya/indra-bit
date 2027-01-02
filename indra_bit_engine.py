@@ -234,9 +234,12 @@ class TieredLinear(nn.Module):
         if not x.ndim or x.shape[-1] != self.in_features:
             raise ValueError("Wrong input width")
         flat = x.reshape(-1, self.in_features)
+        batch = flat.shape[0]
+        batch_kernel_supported = (batch == 1 or not self.fp16_idx.numel() or self.mixed_fused)
         use_fused = (self.fused and x.is_cuda and x.dtype == torch.float16
-                     and flat.shape[0] == 1 and self.packed.shape[0] > 0
-                     and self.in_features * 2 <= 48 * 1024)
+                     and 1 <= batch <= 4 and batch_kernel_supported
+                     and batch * self.in_features * 2 <= 48 * 1024
+                     and self.packed.shape[0] > 0)
         if (self.cpu_fused and x.device.type == "cpu" and x.dtype == torch.float32
                 and flat.size(0) == 1 and self.packed.size(0) and not x.requires_grad):
             from cpu_kernel import packed_cpu
@@ -246,14 +249,14 @@ class TieredLinear(nn.Module):
                 # With no FP16 rows the packed rows retain their original order.
                 from cuda_kernel import load_kernel
                 out = load_kernel().gemv_int4(self.packed, self.scales, self.offsets,
-                    flat[0].contiguous(), self.in_features, self.out_features,
-                    self.group_size).reshape(1, -1)
+                    flat.contiguous(), self.in_features, self.out_features,
+                    self.group_size)
             elif self.mixed_fused:
                 from cuda_mixed import load_mixed_kernel
                 out = load_mixed_kernel().gemv_mixed(
                     self.packed, self.scales, self.offsets, self.weight_fp16,
-                    self.int4_idx, self.fp16_idx, flat[0].contiguous(),
-                    self.in_features, self.group_size).reshape(1, -1)
+                    self.int4_idx, self.fp16_idx, flat.contiguous(),
+                    self.in_features, self.group_size)
             else:
                 from cuda_kernel import load_kernel
                 low = load_kernel().gemv_int4(self.packed, self.scales, self.offsets,
